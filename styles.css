@@ -67,3 +67,22 @@
   .gallery-item img{height:125px}
   .photo-card{min-height:215px}
 }
+
+
+/* Events and ticketing page */
+.events-hero{background:linear-gradient(115deg,var(--forest),#254b3d)}
+.event-empty{max-width:760px;margin:36px auto 0;padding:58px 28px;text-align:center;background:#fff;border:1px solid var(--line)}
+.event-empty-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 24px;border:1px solid var(--gold);color:var(--forest);font:600 17px 'Playfair Display',serif;letter-spacing:.08em}
+.event-empty h2,.ticket-band h2,.ticket-info h2{font:500 clamp(34px,4vw,50px)/1.12 'Playfair Display',serif;margin:0 0 18px}
+.event-empty h2 em,.ticket-band h2 em,.ticket-info h2 em{color:var(--gold)}
+.event-empty>p:not(.eyebrow){max-width:500px;margin:0 auto 24px;color:var(--muted);font-size:14px}
+.ticket-band{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;background:var(--forest);color:white;padding:68px clamp(22px,8vw,120px)}
+.ticket-band>div>p:not(.eyebrow){max-width:560px;color:#d8e0d9;font-size:14px}
+.ticket-actions{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.ticket-actions .btn{text-align:center}
+.ticket-actions .btn-outline{color:white;border-color:rgba(255,255,255,.65)}
+.ticket-info{display:grid;grid-template-columns:1fr 1.2fr;gap:50px;align-items:start}
+.ticket-info ol{margin:0;padding-left:22px}
+.ticket-info li{padding:0 0 18px 8px;color:var(--forest)}
+.ticket-info li span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+@media(max-width:650px){.ticket-band,.ticket-info{grid-template-columns:1fr;gap:24px}.event-empty{padding:42px 22px}.ticket-band{padding:54px 22px}}
