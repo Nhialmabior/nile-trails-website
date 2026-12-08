@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     list.innerHTML = events.map(event => {
       const date = new Date(event.event_date + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric" });
       const image = event.image_url ? '<img src="' + escapeHtml(event.image_url) + '" alt="' + escapeHtml(event.title) + '" loading="lazy">' : '<div class="event-card-placeholder">Nile Trails Co.</div>';
-      const price = Number(event.price_kes) === 0 ? "Price to be confirmed" : "From KES " + Number(event.price_kes).toLocaleString("en-KE");
+      const price = Number(event.price_kes) === 0 ? "Free event" : "From KES " + Number(event.price_kes).toLocaleString("en-KE");
       return '<article class="event-card">' + image + '<div class="event-card-copy"><p class="eyebrow">' + escapeHtml(date) + ' · ' + escapeHtml(event.destination) + '</p><h3>' + escapeHtml(event.title) + '</h3><p>' + escapeHtml(event.description) + '</p><div class="event-card-bottom"><strong>' + price + '</strong><a class="btn" href="booking.html?event=' + encodeURIComponent(event.id) + '">Request a place ↗</a></div></div></article>';
     }).join("");
     const empty = document.getElementById("event-empty-state");
