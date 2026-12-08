@@ -111,7 +111,9 @@ declare
   already_approved integer;
 begin
   if new.booking_status = 'approved'
-     and (tg_op = 'INSERT' or old.booking_status is distinct from 'approved') then
+     and (old.booking_status is distinct from 'approved'
+          or new.quantity > old.quantity
+          or new.event_id is distinct from old.event_id) then
     select capacity into event_capacity
       from public.events
       where id = new.event_id
@@ -137,6 +139,35 @@ $$;
 
 drop trigger if exists bookings_capacity_guard on public.bookings;
 create trigger bookings_capacity_guard
-  before insert or update of booking_status, quantity, event_id
+  before update of booking_status, quantity, event_id
   on public.bookings
   for each row execute function public.check_event_booking_capacity();
+
+
+-- Prevent an administrator from reducing an event's capacity below
+-- the number of places already approved.
+create or replace function public.check_event_capacity_not_below_approved()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  approved_places integer;
+begin
+  if new.capacity < old.capacity then
+    select coalesce(sum(quantity), 0)::integer into approved_places
+      from public.bookings
+      where event_id = old.id and booking_status = 'approved';
+    if new.capacity < approved_places then
+      raise exception 'Capacity cannot be lower than the number of already approved places (%).', approved_places;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists events_capacity_guard on public.events;
+create trigger events_capacity_guard
+  before update of capacity on public.events
+  for each row execute function public.check_event_capacity_not_below_approved();
