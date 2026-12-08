@@ -1,7 +1,7 @@
 const { createClient } = require("@supabase/supabase-js");
 
 module.exports = async (req, res) => {
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed." });
@@ -17,15 +17,17 @@ module.exports = async (req, res) => {
       auth: { autoRefreshToken: false, persistSession: false }
     });
     const today = new Date().toISOString().slice(0, 10);
-    const { data, error } = await supabase
-      .from("events")
+    const period = req.query && req.query.period === "past" ? "past" : "upcoming";
+    let query = supabase.from("events")
       .select("id,title,slug,destination,event_date,start_time,description,image_url,price_kes,capacity")
-      .eq("published", true)
-      .gte("event_date", today)
-      .order("event_date", { ascending: true });
+      .eq("published", true);
+    query = period === "past"
+      ? query.lt("event_date", today).order("event_date", { ascending: false })
+      : query.gte("event_date", today).order("event_date", { ascending: true });
+    const { data, error } = await query;
 
     if (error) throw error;
-    return res.status(200).json({ events: data || [] });
+    return res.status(200).json({ events: data || [], period });
   } catch (error) {
     console.error("Events endpoint:", error.message);
     return res.status(500).json({ error: "Unable to load events right now." });
