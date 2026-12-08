@@ -60,7 +60,7 @@ function editEvent(event) {
   $("event-id").value=event.id; $("event-title").value=event.title; $("event-slug").value=event.slug;
   $("event-destination").value=event.destination; $("event-date").value=event.event_date;
   $("event-time").value=event.start_time||""; $("event-description").value=event.description;
-  $("event-image").value=event.image_url||""; $("event-price").value=event.price_kes;
+  $("event-image").value=event.image_url||""; $("event-ticket-url").value=event.ticket_url||""; $("event-price").value=event.price_kes;
   $("event-capacity").value=event.capacity; $("event-published").checked=event.published;
   $("event-form-heading").textContent="Edit event";
   $("event-form").scrollIntoView({behavior:"smooth",block:"start"});
@@ -83,7 +83,7 @@ $("event-form").addEventListener("submit", async event => {
     title:$("event-title").value.trim(),slug:$("event-slug").value.trim().toLowerCase(),
     destination:$("event-destination").value.trim(),event_date:$("event-date").value,
     start_time:$("event-time").value||null,description:$("event-description").value.trim(),
-    image_url:$("event-image").value.trim()||null,price_kes:Number($("event-price").value),
+    image_url:$("event-image").value.trim()||null,ticket_url:$("event-ticket-url").value.trim()||null,price_kes:Number($("event-price").value),
     capacity:Number($("event-capacity").value),published:$("event-published").checked,
     updated_at:new Date().toISOString()
   };
