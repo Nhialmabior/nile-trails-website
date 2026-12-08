@@ -122,3 +122,38 @@
 .booking-success .booking-disclaimer{color:var(--ink)}
 @media(max-width:850px){.event-grid{grid-template-columns:1fr}.booking-layout{grid-template-columns:1fr}.booking-summary{position:static}}
 @media(max-width:560px){.event-card{grid-template-columns:1fr}.event-card>img,.event-card-placeholder{height:190px;min-height:190px}.event-card-copy{padding:20px}.booking-form,.booking-summary{padding:23px}.booking-form .btn{width:100%}}
+
+/* Private event administration */
+.admin-wrap{max-width:1200px;margin:auto}
+.admin-login,.admin-panel-card{background:#fff;padding:30px;margin-bottom:24px}
+.admin-login{max-width:480px}
+.admin-login h2,.admin-toolbar h2{font:500 32px 'Playfair Display',serif;margin:0 0 20px}
+.admin-login form,.admin-panel-card form{display:flex;flex-direction:column;gap:8px}
+.admin-login label,.admin-panel-card label{font-size:12px;font-weight:700;margin-top:8px}
+.admin-login input,.admin-panel-card input:not([type=checkbox]),.admin-panel-card textarea,.admin-panel-card select{width:100%;padding:12px;border:1px solid var(--line);background:#fbfaf6;font:14px 'DM Sans',sans-serif}
+.admin-login .btn{align-self:flex-start;margin-top:12px}
+.admin-toolbar,.admin-section-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.admin-toolbar h2{margin:0}
+.admin-toolbar .eyebrow{margin-bottom:5px}
+.admin-signout{background:transparent!important;color:var(--forest)!important;border-color:var(--forest)!important}
+.admin-columns{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px}
+.admin-panel-card h3{font:500 24px 'Playfair Display',serif;margin:0 0 18px}
+.admin-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.admin-check{display:flex;align-items:center;gap:10px;font-weight:500!important}
+.admin-check input{width:auto!important}
+.admin-form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn-light{background:#eeeae0;border-color:#eeeae0;color:var(--forest)}
+.admin-list{display:flex;flex-direction:column;gap:12px}
+.admin-list-item,.admin-booking-item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.admin-list-item>div:first-child,.admin-booking-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-list-item strong,.admin-booking-main strong{font-size:13px}
+.admin-list-item span,.admin-booking-main span,.admin-list-item small,.admin-booking-main small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.admin-item-actions{display:flex;gap:10px;flex-shrink:0}
+.text-action{border:0;background:none;color:#8b682e;text-decoration:underline;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.admin-bookings{margin-top:26px}
+.admin-booking-item{align-items:flex-start}
+.status-control{min-width:150px;display:flex;flex-direction:column;gap:5px}
+.status-control select{font-size:11px!important;padding:8px!important}
+.admin-security-note{font-size:11px;color:var(--muted);background:#ece8dc;padding:16px}
+@media(max-width:850px){.admin-columns{grid-template-columns:1fr}}
+@media(max-width:560px){.admin-login,.admin-panel-card{padding:20px}.admin-toolbar{align-items:flex-start}.admin-list-item,.admin-booking-item{align-items:flex-start;flex-direction:column}.admin-form-grid{grid-template-columns:1fr}.admin-item-actions{padding-top:4px}}
