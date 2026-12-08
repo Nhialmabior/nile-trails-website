@@ -12,12 +12,15 @@ create table if not exists public.events (
   start_time time,
   description text not null,
   image_url text,
+  ticket_url text,
   price_kes integer not null default 0 check (price_kes >= 0),
   capacity integer not null default 1 check (capacity > 0),
   published boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.events add column if not exists ticket_url text;
 
 create table if not exists public.bookings (
   id uuid primary key default gen_random_uuid(),
