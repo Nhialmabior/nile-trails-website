@@ -22,7 +22,7 @@
     <label for="customer-phone">Phone number</label><input id="customer-phone" name="phone" type="tel" autocomplete="tel" required maxlength="20" placeholder="+254 7XX XXX XXX">
     <label for="quantity">Number of places</label><select id="quantity" name="quantity"><option value="1">1 place</option><option value="2">2 places</option><option value="3">3 places</option><option value="4">4 places</option><option value="5">5 places</option><option value="6">6 places</option><option value="7">7 places</option><option value="8">8 places</option><option value="9">9 places</option><option value="10">10 places</option></select>
     <label for="booking-notes">Additional information <span>(optional)</span></label><textarea id="booking-notes" name="notes" rows="3" maxlength="500" placeholder="Any questions or details for the team?"></textarea>
-    <p class="booking-disclaimer">No payment is taken on this page. Your request remains pending until the Nile Trails team confirms availability and contacts you. Do not send payment to unofficial numbers.</p>
+    <label class="booking-consent"><input id="contact-consent" name="contactConsent" type="checkbox" required> I agree that Nile Trails Co. may use these details to respond to this booking request.</label>\n    <p class="booking-disclaimer">No payment is taken on this page. Your request remains pending until the Nile Trails team confirms availability and contacts you. Do not send payment to unofficial numbers.</p>
     <button class="btn" id="booking-submit" type="submit">Send booking request ↗</button>
     <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
   </form>
