@@ -8,8 +8,15 @@
 <section class="section-wrap admin-wrap">
 <div class="admin-login" id="admin-login"><h2>Team sign in</h2><form id="login-form"><label for="admin-email">Email</label><input id="admin-email" type="email" autocomplete="username" required><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="btn" type="submit">Sign in securely</button><p class="form-message" id="login-message" role="status"></p></form></div>
 <div id="admin-panel" hidden>
-<div class="admin-toolbar"><div><p class="eyebrow">Management workspace</p><h2>Team dashboard</h2></div><button class="btn btn-outline admin-signout" id="sign-out">Sign out</button></div>
-<div class="admin-columns"><section class="admin-panel-card"><h3 id="event-form-heading">Add an event</h3><form id="event-form">
+<div class="admin-toolbar"><div><p class="eyebrow">Management workspace</p><h2>Team dashboard</h2><p class="admin-welcome" id="admin-welcome">Signed in to Nile Trails Co.</p></div><div class="admin-toolbar-actions"><a class="btn btn-light" href="events.html" target="_blank" rel="noopener">View live website ↗</a><button class="btn btn-outline admin-signout" id="sign-out">Sign out</button></div></div>
+<div class="admin-overview" aria-label="Management overview">
+<article class="admin-stat"><span>Total events</span><strong id="stat-events">—</strong><small>All event records</small></article>
+<article class="admin-stat"><span>Published events</span><strong id="stat-published">—</strong><small>Visible or scheduled</small></article>
+<article class="admin-stat"><span>Pending requests</span><strong id="stat-pending">—</strong><small>Awaiting team review</small></article>
+<article class="admin-stat"><span>Approved places</span><strong id="stat-approved">—</strong><small>Places across approved bookings</small></article>
+</div>
+<div class="admin-quick-links"><a href="#event-management">Manage events</a><a href="#booking-management">Review bookings</a><a href="#admin-resources">Admin resources</a></div>
+<div class="admin-columns"><section class="admin-panel-card" id="event-management"><h3 id="event-form-heading">Add an event</h3><form id="event-form">
 <input type="hidden" id="event-id">
 <label for="event-title">Event name</label><input id="event-title" required maxlength="120">
 <label for="event-slug">URL slug</label><input id="event-slug" required maxlength="140" placeholder="e.g. longonot-hike">
@@ -22,9 +29,28 @@
 <label class="admin-check"><input id="event-published" type="checkbox"> Publish event on the website</label>
 <div class="admin-form-actions"><button class="btn" type="submit">Save event</button><button class="btn btn-light" id="event-reset" type="button">Clear form</button></div><p class="form-message" id="event-message" role="status"></p>
 </form></section>
-<section class="admin-panel-card"><h3>Events on the website</h3><div id="admin-events" class="admin-list">Loading events…</div></section></div>
-<section class="admin-panel-card admin-bookings"><div class="admin-section-heading"><h3>Customer booking requests</h3><button class="btn btn-light" id="refresh-bookings" type="button">Refresh</button></div><div id="admin-bookings-list" class="admin-list">Loading bookings…</div></section>
-<p class="admin-security-note">Payment status is not editable here. Bookings cannot be marked paid until verified payment processing is connected. A booking approval is not an admission ticket.</p>
+<section class="admin-panel-card"><div class="admin-section-heading"><h3>Events on the website</h3><button class="btn btn-light" id="refresh-events" type="button">Refresh</button></div><p class="admin-help-copy">Drafts stay private. Published future events appear under Upcoming Events; published past events move into the Past Events archive.</p><div id="admin-events" class="admin-list">Loading events…</div></section></div>
+<section class="admin-panel-card admin-bookings" id="booking-management"><div class="admin-section-heading"><div><h3>Customer booking requests</h3><p class="admin-help-copy">Review contact details and update the request status after the team has checked availability.</p></div><button class="btn btn-light" id="refresh-bookings" type="button">Refresh</button></div>
+<div class="admin-booking-filters"><label for="booking-search">Search bookings<input id="booking-search" type="search" placeholder="Name, reference, email or phone"></label><label for="booking-filter">Filter by status<select id="booking-filter"><option value="all">All statuses</option><option value="pending_review">Pending review</option><option value="approved">Approved</option><option value="cancelled">Cancelled</option></select></label></div>
+<div id="admin-bookings-list" class="admin-list">Loading bookings…</div></section>
+<section class="admin-panel-card admin-resources" id="admin-resources"><p class="eyebrow">Team toolkit</p><h3>Administration resources</h3><p class="admin-help-copy">Quick access to the systems used to operate the Nile Trails Co. website and booking workflow.</p>
+<div class="admin-resource-grid">
+<a class="admin-resource" href="https://supabase.com/dashboard/project/isupeljmsklyhjdxnhjo" target="_blank" rel="noopener"><strong>Supabase project ↗</strong><span>Database, authentication, event records and access permissions.</span></a>
+<a class="admin-resource" href="https://supabase.com/dashboard/project/isupeljmsklyhjdxnhjo/sql/new" target="_blank" rel="noopener"><strong>Database SQL editor ↗</strong><span>For authorised technical maintenance only. Review SQL before running it.</span></a>
+<a class="admin-resource" href="https://vercel.com/dashboard" target="_blank" rel="noopener"><strong>Vercel dashboard ↗</strong><span>Website deployments, project settings and environment configuration.</span></a>
+<a class="admin-resource" href="https://github.com/Nhialmabior/nile-trails-website" target="_blank" rel="noopener"><strong>Website source code ↗</strong><span>Version-controlled website files and change history.</span></a>
+<a class="admin-resource" href="https://www.instagram.com/nile_trails_co/" target="_blank" rel="noopener"><strong>Nile Trails Instagram ↗</strong><span>Public event announcements and community updates.</span></a>
+<a class="admin-resource" href="mailto:hello@niletrails.co.ke?subject=Nile%20Trails%20admin%20enquiry"><strong>Contact the team ↗</strong><span>Email for operational enquiries and coordination.</span></a>
+</div>
+<div class="admin-workflow-guide"><h4>Administrator operating guide</h4><ol>
+<li><b>Create an event:</b> enter the confirmed title, destination, date, time, description, price and capacity.</li>
+<li><b>Add the poster:</b> provide a publicly accessible HTTPS image URL. Check that the poster belongs to the correct event before saving.</li>
+<li><b>Publish carefully:</b> leave the event as a draft until its details and poster are approved. Publishing a past-dated event places it in the archive.</li>
+<li><b>Review bookings:</b> check the event, requested places and customer contact details before changing a request to Approved or Cancelled.</li>
+<li><b>Confirm payment separately:</b> this dashboard does not collect or verify M-Pesa payments and approval is not proof of payment or an admission ticket.</li>
+</ol></div>
+</section>
+<p class="admin-security-note"><strong>Security & payment notice:</strong> Only authorised administrators should use this workspace. Never share passwords, Supabase secret keys or customer information publicly. Payment status is not editable here. Do not mark a booking paid or issue an admission ticket based only on approval. M-Pesa callbacks and QR ticket verification are not connected yet.</p>
 </div></section></main>
 <footer class="site-footer"><div class="copyright">© <span data-year></span> Nile Trails Co. · Private administration</div></footer>
 <script src="script.js"></script><script type="module" src="admin.js"></script>
