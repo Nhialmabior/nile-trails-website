@@ -1,11 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const $ = id => document.getElementById(id);
-const loginBox = $("admin-login");
-const panel = $("admin-panel");
 let supabase;
-let currentUser;
-
+let bookingRows = [];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = value => new Intl.NumberFormat("en-KE", {style:"currency",currency:"KES",maximumFractionDigits:0}).format(Number(value)||0);
 const dateText = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"}) : "Date not set";
@@ -14,17 +11,17 @@ async function init() {
   try {
     const response = await fetch("/api/config");
     const config = await response.json();
-    if (!config.supabaseUrl || !config.supabaseAnonKey) throw new Error("The team dashboard is not configured yet. Supabase setup is still required.");
+    if (!response.ok || !config.supabaseUrl || !config.supabaseAnonKey) throw new Error("The dashboard could not load its Supabase configuration. Please contact the website administrator.");
     supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
-    const {data:{session}} = await supabase.auth.getSession();
+    const {data:{session},error} = await supabase.auth.getSession();
+    if (error) throw error;
     if (session) await showDashboard(session.user);
-  } catch (error) {
-    $("login-message").textContent = error.message;
-  }
+  } catch (error) { $("login-message").textContent = error.message || "Unable to initialise sign in."; }
 }
 
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
+  if (!supabase) { $("login-message").textContent = "The sign-in service is not ready. Refresh the page and try again."; return; }
   $("login-message").textContent = "Signing in…";
   const {data,error} = await supabase.auth.signInWithPassword({email:$("admin-email").value.trim(),password:$("admin-password").value});
   if (error) { $("login-message").textContent = error.message; return; }
@@ -32,31 +29,40 @@ $("login-form").addEventListener("submit", async event => {
 });
 
 async function showDashboard(user) {
-  currentUser = user;
   const {data:admin,error} = await supabase.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
   if (error || !admin) {
     await supabase.auth.signOut();
-    $("login-message").textContent = "This account has not been authorised as a Nile Trails administrator.";
+    $("login-message").textContent = error ? "Could not verify administrator access. Please try again or contact the system administrator." : "This account has not been authorised as a Nile Trails administrator.";
     return;
   }
+  $("admin-welcome").textContent = "Signed in as " + (user.email || "authorised administrator");
   loginBox.hidden = true;
   panel.hidden = false;
   await Promise.all([loadEvents(),loadBookings()]);
 }
 
-$("sign-out").addEventListener("click", async () => { await supabase.auth.signOut(); panel.hidden=true; loginBox.hidden=false; $("login-form").reset(); });
+$("sign-out").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  panel.hidden=true; loginBox.hidden=false; $("login-form").reset();
+  $("login-message").textContent="You have signed out.";
+});
 
 async function loadEvents() {
   const target = $("admin-events");
+  target.textContent = "Loading events…";
   const {data,error} = await supabase.from("events").select("*").order("event_date",{ascending:true});
-  if (error) { target.textContent = error.message; return; }
-  if (!data.length) { target.textContent = "No events have been added yet. Use the form to create the first event."; return; }
-  target.innerHTML = data.map(event => `<article class="admin-list-item"><div><strong>${escapeHtml(event.title)}</strong><span>${escapeHtml(event.destination)} · ${dateText(event.event_date)} · ${money(event.price_kes)}</span><small>${event.published ? "Published" : "Draft"} · Capacity: ${event.capacity}</small></div><div class="admin-item-actions"><button class="text-action" data-edit="${event.id}">Edit</button><button class="text-action" data-publish="${event.id}" data-value="${event.published}">${event.published ? "Unpublish" : "Publish"}</button></div></article>`).join("");
-  target.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click",()=>editEvent(data.find(item=>item.id===button.dataset.edit))));
+  if (error) { target.textContent = "Could not load events: " + error.message; return; }
+  const events = data || [];
+  $("stat-events").textContent = events.length;
+  $("stat-published").textContent = events.filter(event=>event.published).length;
+  if (!events.length) { target.textContent = "No events have been added yet. Use the form to create the first event."; return; }
+  target.innerHTML = events.map(event => `<article class="admin-list-item"><div><strong>${escapeHtml(event.title)}</strong><span>${escapeHtml(event.destination)} · ${dateText(event.event_date)} · ${money(event.price_kes)}</span><small>${event.published ? "Published" : "Draft"} · Capacity: ${event.capacity} · ${event.event_date < new Date().toISOString().slice(0,10) ? "Past event / archive" : "Upcoming or scheduled"}</small></div><div class="admin-item-actions"><button class="text-action" data-edit="${event.id}">Edit</button><button class="text-action" data-publish="${event.id}" data-value="${event.published}">${event.published ? "Unpublish" : "Publish"}</button></div></article>`).join("");
+  target.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click",()=>editEvent(events.find(item=>item.id===button.dataset.edit))));
   target.querySelectorAll("[data-publish]").forEach(button => button.addEventListener("click",()=>togglePublish(button.dataset.publish,button.dataset.value==="true")));
 }
 
 function editEvent(event) {
+  if (!event) return;
   $("event-id").value=event.id; $("event-title").value=event.title; $("event-slug").value=event.slug;
   $("event-destination").value=event.destination; $("event-date").value=event.event_date;
   $("event-time").value=event.start_time||""; $("event-description").value=event.description;
@@ -89,29 +95,46 @@ $("event-form").addEventListener("submit", async event => {
   };
   const result=id ? await supabase.from("events").update(payload).eq("id",id) : await supabase.from("events").insert(payload);
   if(result.error){$("event-message").textContent=result.error.message;return;}
-  $("event-message").textContent="Event saved.";
+  $("event-message").textContent="Event saved successfully.";
   resetEventForm(); await loadEvents();
 });
-
 function resetEventForm(){
   $("event-form").reset(); $("event-id").value=""; $("event-price").value=0; $("event-capacity").value=30;
-  $("event-form-heading").textContent="Add an event";
+  $("event-form-heading").textContent="Add an event"; $("event-message").textContent="";
 }
 $("event-reset").addEventListener("click",resetEventForm);
+$("refresh-events").addEventListener("click",loadEvents);
 
 async function loadBookings() {
   const target=$("admin-bookings-list");
   target.textContent="Loading booking requests…";
-  const {data,error}=await supabase.from("bookings").select("id,reference,customer_name,email,phone,quantity,total_kes,booking_status,payment_status,created_at,events(title,event_date)").order("created_at",{ascending:false}).limit(100);
-  if(error){target.textContent=error.message;return;}
-  if(!data.length){target.textContent="No booking requests have been received yet.";return;}
-  target.innerHTML=data.map(booking=>`<article class="admin-booking-item"><div class="admin-booking-main"><strong>${escapeHtml(booking.reference)} · ${escapeHtml(booking.customer_name)}</strong><span>${escapeHtml(booking.events?.title||"Event")} · ${dateText(booking.events?.event_date)}</span><small>${escapeHtml(booking.email)} · ${escapeHtml(booking.phone)}</small><small>${booking.quantity} place(s) · ${money(booking.total_kes)} · Payment: ${escapeHtml(booking.payment_status)}</small></div><label class="status-control">Request status<select data-booking-status="${booking.id}"><option value="pending_review" ${booking.booking_status==="pending_review"?"selected":""}>Pending review</option><option value="approved" ${booking.booking_status==="approved"?"selected":""}>Approved</option><option value="cancelled" ${booking.booking_status==="cancelled"?"selected":""}>Cancelled</option></select></label></article>`).join("");
+  const {data,error}=await supabase.from("bookings").select("id,reference,customer_name,email,phone,quantity,total_kes,customer_notes,booking_status,payment_status,created_at,events(title,event_date)").order("created_at",{ascending:false}).limit(200);
+  if(error){target.textContent="Could not load bookings: "+error.message;return;}
+  bookingRows=data||[];
+  $("stat-pending").textContent=bookingRows.filter(row=>row.booking_status==="pending_review").length;
+  $("stat-approved").textContent=bookingRows.filter(row=>row.booking_status==="approved").reduce((sum,row)=>sum+Number(row.quantity||0),0);
+  renderBookings();
+}
+function renderBookings() {
+  const target=$("admin-bookings-list");
+  const term=$("booking-search").value.trim().toLowerCase();
+  const status=$("booking-filter").value;
+  const filtered=bookingRows.filter(b=>{
+    const haystack=[b.reference,b.customer_name,b.email,b.phone,b.events?.title].join(" ").toLowerCase();
+    return (!term||haystack.includes(term))&&(status==="all"||b.booking_status===status);
+  });
+  if(!filtered.length){target.textContent=bookingRows.length?"No booking requests match these filters.":"No booking requests have been received yet.";return;}
+  target.innerHTML=filtered.map(booking=>`<article class="admin-booking-item"><div class="admin-booking-main"><strong>${escapeHtml(booking.reference)} · ${escapeHtml(booking.customer_name)}</strong><span>${escapeHtml(booking.events?.title||"Event")} · ${dateText(booking.events?.event_date)}</span><small>${escapeHtml(booking.email)} · ${escapeHtml(booking.phone)}</small><small>${booking.quantity} place(s) · ${money(booking.total_kes)} · Payment: ${escapeHtml(booking.payment_status)}</small>${booking.customer_notes?'<small>Customer note: '+escapeHtml(booking.customer_notes)+'</small>':''}<small>Received: ${dateText(booking.created_at?.slice(0,10))}</small></div><label class="status-control">Request status<select data-booking-status="${booking.id}"><option value="pending_review" ${booking.booking_status==="pending_review"?"selected":""}>Pending review</option><option value="approved" ${booking.booking_status==="approved"?"selected":""}>Approved</option><option value="cancelled" ${booking.booking_status==="cancelled"?"selected":""}>Cancelled</option></select></label></article>`).join("");
   target.querySelectorAll("[data-booking-status]").forEach(select=>select.addEventListener("change",()=>updateBookingStatus(select.dataset.bookingStatus,select.value)));
 }
-
 async function updateBookingStatus(id,status){
+  const select=document.querySelector('[data-booking-status="'+id+'"]');
+  if(select) select.disabled=true;
   const {error}=await supabase.from("bookings").update({booking_status:status,updated_at:new Date().toISOString()}).eq("id",id);
-  if(error){alert(error.message);await loadBookings();}
+  if(error){alert(error.message);await loadBookings();return;}
+  await loadBookings();
 }
+$("booking-search").addEventListener("input",renderBookings);
+$("booking-filter").addEventListener("change",renderBookings);
 $("refresh-bookings").addEventListener("click",loadBookings);
 init();
