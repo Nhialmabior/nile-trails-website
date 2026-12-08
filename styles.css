@@ -177,3 +177,7 @@
 @media(prefers-reduced-motion:reduce){.site-loader-track i,.event-loading-lines i{animation:none}.site-loader{transition:none}}
 
 .admin-field-note{display:block;margin:-5px 0 12px;color:var(--muted);font-size:11px;line-height:1.5}
+
+
+/* Official brand mark in the loading screen */
+.site-loader-logo{display:block;width:min(210px,72%);height:76px;object-fit:contain;margin:0 auto 18px}
