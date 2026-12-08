@@ -1,0 +1,9 @@
+{
+  "name": "nile-trails-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nile Trails Co. website and event booking foundation",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
+  }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#18382f">
+<meta name="description" content="Request a place at a Nile Trails Co. event.">
+<title>Request a booking | Nile Trails Co.</title>
+<link rel="icon" type="image/png" href="assets/images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="index.html" aria-label="Nile Trails Co. home"><img src="assets/images/nile-trails-logo.webp" alt="Nile Trails Co. official logo"></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="site-nav"><a href="index.html">Home</a><a href="about.html">Our story</a><a href="destinations.html">Destinations</a><a href="experiences.html">Experiences</a><a href="gallery.html">Gallery</a><a href="events.html">Events & tickets</a><a href="trips.html" class="nav-cta">Upcoming trips ↗</a></nav></header>
+<main>
+<section class="page-hero"><p class="eyebrow">Your next experience starts here</p><h1>Request a<br><em>booking.</em></h1><p>Send your details to the Nile Trails team. This is a reservation request, not a paid ticket. The team will contact you to confirm availability and next steps.</p></section>
+<section class="section-wrap booking-layout">
+  <div class="booking-summary" id="booking-summary"><p class="eyebrow">Selected event</p><h2 id="selected-event-title">Loading event…</h2><p id="selected-event-details">Please wait while we load the event details.</p><p class="booking-total" id="booking-total">Total: —</p></div>
+  <form class="booking-form" id="booking-form">
+    <label for="customer-name">Full name</label><input id="customer-name" name="customerName" autocomplete="name" required maxlength="100" placeholder="Your full name">
+    <label for="customer-email">Email address</label><input id="customer-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+    <label for="customer-phone">Phone number</label><input id="customer-phone" name="phone" type="tel" autocomplete="tel" required maxlength="20" placeholder="+254 7XX XXX XXX">
+    <label for="quantity">Number of places</label><select id="quantity" name="quantity"><option value="1">1 place</option><option value="2">2 places</option><option value="3">3 places</option><option value="4">4 places</option><option value="5">5 places</option><option value="6">6 places</option><option value="7">7 places</option><option value="8">8 places</option><option value="9">9 places</option><option value="10">10 places</option></select>
+    <label for="booking-notes">Additional information <span>(optional)</span></label><textarea id="booking-notes" name="notes" rows="3" maxlength="500" placeholder="Any questions or details for the team?"></textarea>
+    <label class="booking-consent"><input id="contact-consent" name="contactConsent" type="checkbox" required> I agree that Nile Trails Co. may use these details to respond to this booking request.</label>\n    <p class="booking-disclaimer">No payment is taken on this page. Your request remains pending until the Nile Trails team confirms availability and contacts you. Do not send payment to unofficial numbers.</p>
+    <button class="btn" id="booking-submit" type="submit">Send booking request ↗</button>
+    <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+  </form>
+</section>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><img src="assets/images/nile-trails-logo.webp" alt="Nile Trails Co. official logo"><p>Outdoor experiences that bring people closer to nature, new places and each other.</p></div><div><b>Explore</b><a href="destinations.html">Destinations</a><a href="experiences.html">Experiences</a><a href="gallery.html">Photo gallery</a><a href="trips.html">Upcoming trips</a><a href="events.html">Events & tickets</a></div><div><b>Connect</b><a href="https://www.instagram.com/nile_trails_co/" target="_blank" rel="noopener">Instagram · @nile_trails_co</a><span>Run with Sudos · outdoor club managed by Nile Trails Co.</span></div></div><div class="copyright">© <span data-year></span> Nile Trails Co.</div></footer>
+<script src="script.js"></script><script src="booking.js"></script>
+</body></html>

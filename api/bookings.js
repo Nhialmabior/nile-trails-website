@@ -1,0 +1,84 @@
+const { createClient } = require("@supabase/supabase-js");
+const { randomBytes } = require("crypto");
+
+const clean = (value, max) => String(value || "").trim().slice(0, max);
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    return res.status(503).json({ error: "Online booking is not configured yet. Please contact Nile Trails Co. directly." });
+  }
+
+  const body = req.body || {};
+  const eventId = clean(body.eventId, 64);
+  const customerName = clean(body.customerName, 100);
+  const email = clean(body.email, 160).toLowerCase();
+  const phone = clean(body.phone, 20).replace(/[\s()-]/g, "");
+  const quantity = Number(body.quantity);
+  const notes = clean(body.notes, 500);\n  const contactConsent = body.contactConsent === true;
+
+  if (!eventId || customerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: "Please provide a valid event, full name and email address." });
+  }
+  if (!/^\+?\d{9,15}$/.test(phone)) {
+    return res.status(400).json({ error: "Please enter a valid phone number, including country code if needed." });
+  }
+  if (!contactConsent) {\n    return res.status(400).json({ error: "Please confirm that Nile Trails Co. may contact you about this booking request." });\n  }\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    return res.status(400).json({ error: "You can request between 1 and 10 places per booking." });
+  }
+
+  try {
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    });
+    const { data: event, error: eventError } = await supabase
+      .from("events")
+      .select("id,title,event_date,price_kes,capacity,published")
+      .eq("id", eventId)
+      .eq("published", true)
+      .single();
+
+    if (eventError || !event) {
+      return res.status(404).json({ error: "This event is not available for booking." });
+    }
+    if (event.event_date < new Date().toISOString().slice(0, 10)) {
+      return res.status(400).json({ error: "Bookings for this event have closed." });
+    }
+
+    const reference = "NT-" + randomBytes(4).toString("hex").toUpperCase();
+    const total = Number(event.price_kes) * quantity;
+    const { data: booking, error } = await supabase
+      .from("bookings")
+      .insert({
+        reference,
+        event_id: event.id,
+        customer_name: customerName,
+        email,
+        phone,
+        quantity,
+        unit_price_kes: event.price_kes,
+        total_kes: total,
+        customer_notes: notes || null,\n        contact_consent: true,
+        booking_status: "pending_review",
+        payment_status: "not_started"
+      })
+      .select("reference,quantity,total_kes,booking_status,payment_status,created_at")
+      .single();
+
+    if (error) throw error;
+    return res.status(201).json({
+      message: "Your booking request has been received. The Nile Trails team will contact you to confirm availability and payment arrangements.",
+      eventName: event.title,
+      booking
+    });
+  } catch (error) {
+    console.error("Booking endpoint:", error.message);
+    return res.status(500).json({ error: "We could not submit your request. Please try again." });
+  }
+};
