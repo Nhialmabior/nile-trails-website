@@ -86,3 +86,39 @@
 .ticket-info li{padding:0 0 18px 8px;color:var(--forest)}
 .ticket-info li span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 @media(max-width:650px){.ticket-band,.ticket-info{grid-template-columns:1fr;gap:24px}.event-empty{padding:42px 22px}.ticket-band{padding:54px 22px}}
+
+
+/* Event booking foundation */
+.event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:34px 0}
+.event-card{background:#fff;display:grid;grid-template-columns:40% 1fr;min-height:250px;overflow:hidden}
+.event-card>img{width:100%;height:100%;min-height:250px;object-fit:cover}
+.event-card-placeholder{display:grid;place-items:center;background:var(--forest);color:var(--gold);font:italic 26px 'Playfair Display',serif}
+.event-card-copy{padding:25px;display:flex;flex-direction:column;align-items:flex-start}
+.event-card-copy .eyebrow{font-size:9px;letter-spacing:.1em;margin-bottom:9px}
+.event-card-copy h3{font:500 25px/1.15 'Playfair Display',serif;margin:0 0 12px}
+.event-card-copy>p:not(.eyebrow){font-size:12px;color:var(--muted);margin:0 0 18px}
+.event-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:auto;flex-wrap:wrap}
+.event-card-bottom strong{font-size:12px;color:var(--forest)}
+.event-card .btn{font-size:10px;padding:10px 13px}
+.events-status{font-size:12px;color:var(--muted)}
+.booking-layout{display:grid;grid-template-columns:.8fr 1.2fr;gap:7%;align-items:start}
+.booking-summary{background:var(--forest);color:#fff;padding:36px;position:sticky;top:110px}
+.booking-summary h2{font:500 34px/1.15 'Playfair Display',serif;margin:0 0 16px}
+.booking-summary>p:not(.eyebrow){color:#dce4dd;font-size:13px}
+.booking-total{font:500 19px 'Playfair Display',serif;color:var(--gold)!important;margin-top:28px}
+.booking-form{background:#fff;padding:34px;display:flex;flex-direction:column;gap:9px}
+.booking-form label{font-size:12px;font-weight:700;margin-top:8px}
+.booking-form label span{font-weight:400;color:var(--muted)}
+.booking-form input,.booking-form select,.booking-form textarea{width:100%;border:1px solid var(--line);background:#fbfaf6;padding:13px 14px;font:14px 'DM Sans',sans-serif;color:var(--ink);border-radius:0}
+.booking-form input:focus,.booking-form select:focus,.booking-form textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+.booking-form .btn{align-self:flex-start;cursor:pointer}
+.booking-form .btn:disabled{opacity:.6;cursor:wait;transform:none}
+.booking-disclaimer{font-size:11px;color:var(--muted);background:#f1eee5;padding:13px 15px;margin:12px 0}
+.form-message{font-size:12px;color:#9a3f32}
+.booking-reference{background:#f1eee5;padding:14px;font-size:14px}
+.booking-success h2{font:500 38px/1.1 'Playfair Display',serif;margin:0 0 16px}
+.booking-success h2 em{color:#a47a34}
+.booking-success>p{font-size:13px;color:var(--muted)}
+.booking-success .booking-disclaimer{color:var(--ink)}
+@media(max-width:850px){.event-grid{grid-template-columns:1fr}.booking-layout{grid-template-columns:1fr}.booking-summary{position:static}}
+@media(max-width:560px){.event-card{grid-template-columns:1fr}.event-card>img,.event-card-placeholder{height:190px;min-height:190px}.event-card-copy{padding:20px}.booking-form,.booking-summary{padding:23px}.booking-form .btn{width:100%}}
