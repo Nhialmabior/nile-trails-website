@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const period = req.query && req.query.period === "past" ? "past" : "upcoming";
     let query = supabase.from("events")
       .select("id,title,slug,destination,event_date,start_time,description,image_url,ticket_url,price_kes,capacity")
