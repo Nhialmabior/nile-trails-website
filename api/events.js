@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
     const today = new Date().toISOString().slice(0, 10);
     const period = req.query && req.query.period === "past" ? "past" : "upcoming";
     let query = supabase.from("events")
-      .select("id,title,slug,destination,event_date,start_time,description,image_url,price_kes,capacity")
+      .select("id,title,slug,destination,event_date,start_time,description,image_url,ticket_url,price_kes,capacity")
       .eq("published", true);
     query = period === "past"
       ? query.lt("event_date", today).order("event_date", { ascending: false })
