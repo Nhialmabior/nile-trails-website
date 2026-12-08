@@ -1,0 +1,30 @@
+name: Build Nile Trails Co. montage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  montage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Install video tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-pil
+
+      - name: Build branded landscape montage
+        run: python3 scripts/build_montage.py
+
+      - name: Commit montage to website
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/video/nile-trails-montage.mp4
+          git commit -m "Add Nile Trails Co. photo montage" || echo "No changes to commit"
+          git push
