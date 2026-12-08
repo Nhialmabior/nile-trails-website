@@ -16,7 +16,7 @@
 <label for="event-date">Date</label><input id="event-date" type="date" required>
 <label for="event-time">Start time</label><input id="event-time" type="time">
 <label for="event-description">Description</label><textarea id="event-description" rows="3" required maxlength="1200"></textarea>
-<label for="event-image">Image URL (optional)</label><input id="event-image" type="url" maxlength="1000" placeholder="https://…">
+<label for="event-image">Event poster image URL</label><input id="event-image" type="url" maxlength="1000" placeholder="https://…"><label for="event-ticket-url">Ticket purchase link (optional)</label><input id="event-ticket-url" type="url" maxlength="1000" placeholder="https://…"><small class="admin-field-note">Add the official checkout link when it is available. Leave blank to collect booking requests for now.</small>
 <div class="admin-form-grid"><div><label for="event-price">Ticket price (KES)</label><input id="event-price" type="number" min="0" step="1" value="0" required></div><div><label for="event-capacity">Capacity</label><input id="event-capacity" type="number" min="1" step="1" value="30" required></div></div>
 <label class="admin-check"><input id="event-published" type="checkbox"> Publish event on the website</label>
 <div class="admin-form-actions"><button class="btn" type="submit">Save event</button><button class="btn btn-light" id="event-reset" type="button">Clear form</button></div><p class="form-message" id="event-message" role="status"></p>
