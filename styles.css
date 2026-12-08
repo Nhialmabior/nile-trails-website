@@ -157,3 +157,6 @@
 .admin-security-note{font-size:11px;color:var(--muted);background:#ece8dc;padding:16px}
 @media(max-width:850px){.admin-columns{grid-template-columns:1fr}}
 @media(max-width:560px){.admin-login,.admin-panel-card{padding:20px}.admin-toolbar{align-items:flex-start}.admin-list-item,.admin-booking-item{align-items:flex-start;flex-direction:column}.admin-form-grid{grid-template-columns:1fr}.admin-item-actions{padding-top:4px}}
+
+.booking-consent{display:flex;align-items:flex-start;gap:10px;font-weight:500!important;font-size:11px!important;line-height:1.5}
+.booking-consent input{width:auto!important;margin-top:3px;flex-shrink:0}
