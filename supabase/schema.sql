@@ -20,6 +20,8 @@ create table if not exists public.events (
   updated_at timestamptz not null default now()
 );
 
+alter table public.events add column if not exists ticket_url text;
+
 create table if not exists public.bookings (
   id uuid primary key default gen_random_uuid(),
   reference text not null unique,
