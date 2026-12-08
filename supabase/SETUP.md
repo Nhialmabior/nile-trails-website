@@ -34,6 +34,8 @@ Only users listed in `admin_users` can manage events or view customer booking re
 ## 4. Booking workflow
 
 - Public event listings show only published events.
+- Add the event poster image URL and, when available, an official HTTPS ticket checkout link in the team dashboard.
+- If no checkout link is configured, visitors can submit a booking request instead.
 - Customers submit a booking request; the API calculates the total using the event's saved price.
 - New requests are marked `pending_review` and payment status `not_started`.
 - The team must review availability and contact the customer.
