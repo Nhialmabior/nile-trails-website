@@ -1,6 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const $ = id => document.getElementById(id);
+const loginBox = $("admin-login");
+const panel = $("admin-panel");
 let supabase;
 let bookingRows = [];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
