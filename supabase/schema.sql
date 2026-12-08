@@ -174,3 +174,31 @@ drop trigger if exists events_capacity_guard on public.events;
 create trigger events_capacity_guard
   before update of capacity on public.events
   for each row execute function public.check_event_capacity_not_below_approved();
+
+-- Protect booking financial and payment fields from browser-side admin edits.
+-- Payment integrations will use the service-role key from server-side API routes.
+create or replace function public.prevent_client_booking_payment_edits()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role'
+     and (
+       new.unit_price_kes is distinct from old.unit_price_kes
+       or new.total_kes is distinct from old.total_kes
+       or new.payment_status is distinct from old.payment_status
+       or new.payment_reference is distinct from old.payment_reference
+       or new.ticket_code is distinct from old.ticket_code
+     ) then
+    raise exception 'Booking payment and financial fields can only be changed by the secure server.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists bookings_payment_fields_guard on public.bookings;
+create trigger bookings_payment_fields_guard
+  before update on public.bookings
+  for each row execute function public.prevent_client_booking_payment_edits();
+
