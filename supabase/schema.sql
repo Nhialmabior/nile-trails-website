@@ -30,6 +30,7 @@ create table if not exists public.bookings (
   unit_price_kes integer not null check (unit_price_kes >= 0),
   total_kes integer not null check (total_kes >= 0),
   customer_notes text,
+  contact_consent boolean not null default false,
   booking_status text not null default 'pending_review'
     check (booking_status in ('pending_review','approved','cancelled')),
   payment_status text not null default 'not_started'
@@ -95,3 +96,47 @@ create policy "Admins can view their own admin record"
 
 -- Booking requests are inserted only by the serverless API using the
 -- Supabase service-role key. Never expose that key in browser code.
+
+
+-- Enforce event capacity when a team member approves a booking.
+-- The event row lock serializes approvals for the same event.
+create or replace function public.check_event_booking_capacity()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  event_capacity integer;
+  already_approved integer;
+begin
+  if new.booking_status = 'approved'
+     and (tg_op = 'INSERT' or old.booking_status is distinct from 'approved') then
+    select capacity into event_capacity
+      from public.events
+      where id = new.event_id
+      for update;
+
+    if event_capacity is null then
+      raise exception 'The selected event no longer exists.';
+    end if;
+
+    select coalesce(sum(quantity), 0)::integer into already_approved
+      from public.bookings
+      where event_id = new.event_id
+        and booking_status = 'approved'
+        and id is distinct from new.id;
+
+    if already_approved + new.quantity > event_capacity then
+      raise exception 'There are not enough places remaining for this event.';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists bookings_capacity_guard on public.bookings;
+create trigger bookings_capacity_guard
+  before insert or update of booking_status, quantity, event_id
+  on public.bookings
+  for each row execute function public.check_event_booking_capacity();
