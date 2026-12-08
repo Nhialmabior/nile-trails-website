@@ -175,3 +175,5 @@
 @media(max-width:700px){.event-grid-posters{grid-template-columns:1fr}.event-card-poster .event-poster-image,.event-card-poster .event-poster-placeholder{aspect-ratio:4/5;max-height:480px}.events-intro-note{margin-bottom:44px;padding:18px}.site-loader-card{padding:28px 22px}}
 @media(max-width:650px){.previous-destination-grid{grid-template-columns:1fr}.previous-destination-card img{height:190px}.previous-destination-archive{margin-top:50px;padding-top:42px}}
 @media(prefers-reduced-motion:reduce){.site-loader-track i,.event-loading-lines i{animation:none}.site-loader{transition:none}}
+
+.admin-field-note{display:block;margin:-5px 0 12px;color:var(--muted);font-size:11px;line-height:1.5}
