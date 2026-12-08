@@ -188,3 +188,22 @@
 .event-empty-logo{display:block;width:104px;height:76px;object-fit:contain;margin:0 auto 24px}
 .event-placeholder-logo{display:block;width:68%;height:68%;max-width:190px;max-height:110px;object-fit:contain;padding:10px;background:#fff}
 .event-loading-poster .event-placeholder-logo{opacity:.82}
+
+
+/* Expanded administrator workspace */
+.admin-toolbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.admin-welcome{margin:5px 0 0;color:var(--muted);font-size:12px}
+.admin-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.admin-stat{padding:18px;background:#fff;border:1px solid var(--line);display:grid;gap:6px}
+.admin-stat span,.admin-stat small{color:var(--muted);font-size:11px}.admin-stat strong{font:600 30px 'Playfair Display',serif;color:var(--forest)}
+.admin-quick-links{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 26px}.admin-quick-links a{padding:9px 13px;background:#ece8dc;color:var(--forest);font-size:11px;font-weight:700;text-decoration:none}
+.admin-help-copy{margin:5px 0 14px;color:var(--muted);font-size:12px;line-height:1.6}
+.admin-booking-filters{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:14px 0}
+.admin-booking-filters label{display:grid;gap:6px;font-size:11px;font-weight:700;color:var(--forest)}
+.admin-booking-filters input,.admin-booking-filters select{width:100%;min-width:0;padding:11px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit}
+.admin-resources{margin-top:22px}.admin-resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.admin-resource{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid var(--line);background:#faf9f5;text-decoration:none;color:var(--forest)}
+.admin-resource strong{font-size:12px}.admin-resource span{font-size:11px;line-height:1.5;color:var(--muted)}
+.admin-workflow-guide{margin-top:22px;padding:18px;background:#f0eee7}.admin-workflow-guide h4{margin:0 0 10px;color:var(--forest);font:500 20px 'Playfair Display',serif}
+.admin-workflow-guide ol{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:800px){.admin-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.admin-toolbar{align-items:flex-start;gap:14px;flex-direction:column}.admin-toolbar-actions{width:100%}.admin-booking-filters,.admin-resource-grid{grid-template-columns:1fr}.admin-stat{padding:14px}.admin-stat strong{font-size:25px}}
