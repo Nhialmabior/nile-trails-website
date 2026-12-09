@@ -70,9 +70,30 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"
 const money = value => new Intl.NumberFormat("en-KE", {style:"currency",currency:"KES",maximumFractionDigits:0}).format(Number(value)||0);
 const dateText = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"}) : "Date not set";
 
+function dismissAdminLoader() {
+  const loader = $("site-loader");
+  if (!loader) return;
+  loader.classList.add("is-hidden");
+  window.setTimeout(() => loader.remove(), 350);
+}
+function withTimeout(promise, milliseconds, message) {
+  let timeoutId;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timeoutId = window.setTimeout(() => reject(new Error(message)), milliseconds);
+    })
+  ]).finally(() => window.clearTimeout(timeoutId));
+}
+
 async function init() {
   try {
-    const response = await fetch("/api/config", {headers:{"Accept":"application/json"}});
+    const controller = new AbortController();
+    const response = await withTimeout(
+      fetch("/api/config", {headers:{"Accept":"application/json"},signal:controller.signal}),
+      10000,
+      "The sign-in service is taking too long to respond. Please refresh the page and try again."
+    ).catch(error => { controller.abort(); throw error; });
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.includes("application/json")) {
       throw new Error("The sign-in configuration endpoint returned a webpage instead of JSON (HTTP " + response.status + "). Please check the Vercel deployment and /api/config route.");
@@ -87,17 +108,20 @@ async function init() {
         $("admin-recovery").hidden = false;
       }
     });
-    const {data:{session},error} = await supabase.auth.getSession();
+    // Do not keep the full-page loader over the login or dashboard while
+    // Supabase restores a session or fetches dashboard records.
+    dismissAdminLoader();
+    const {data:{session},error} = await withTimeout(
+      supabase.auth.getSession(),
+      10000,
+      "Restoring your sign-in session is taking too long. Please refresh and try again."
+    );
     if (error) throw error;
     if (session) await showDashboard(session.user);
   } catch (error) {
     $("login-message").textContent = error.message || "Unable to initialise sign in.";
   } finally {
-    const loader = $("site-loader");
-    if (loader) {
-      loader.classList.add("is-hidden");
-      window.setTimeout(() => loader.remove(), 350);
-    }
+    dismissAdminLoader();
   }
 }
 
@@ -171,7 +195,18 @@ $("login-form").addEventListener("submit", async event => {
 });
 
 async function showDashboard(user) {
-  const {data:admin,error} = await supabase.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
+  let result;
+  try {
+    result = await withTimeout(
+      supabase.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle(),
+      12000,
+      "Administrator verification is taking too long. Check your connection and try signing in again."
+    );
+  } catch (error) {
+    $("login-message").textContent = error.message || "Could not verify administrator access. Please try again.";
+    return;
+  }
+  const {data:admin,error} = result;
   if (error || !admin) {
     await supabase.auth.signOut();
     $("login-message").textContent = error ? "Could not verify administrator access. Please try again or contact the system administrator." : "This account has not been authorised as a Nile Trails administrator.";
@@ -181,7 +216,10 @@ async function showDashboard(user) {
   loginBox.hidden = true;
   panel.hidden = false;
   startInactivityMonitor();
-  await Promise.all([loadEvents(),loadBookings()]);
+  // Show the authorised workspace immediately; its two data panels load
+  // independently and can no longer hold the page behind a full-screen loader.
+  void loadEvents();
+  void loadBookings();
 }
 
 $("sign-out").addEventListener("click", async () => {
@@ -194,7 +232,15 @@ $("sign-out").addEventListener("click", async () => {
 async function loadEvents() {
   const target = $("admin-events");
   target.textContent = "Loading events…";
-  const {data,error} = await supabase.from("events").select("*").order("event_date",{ascending:true});
+  let result;
+  try {
+    result = await withTimeout(
+      supabase.from("events").select("*").order("event_date",{ascending:true}),
+      15000,
+      "Loading events timed out. Check your connection and use Refresh to try again."
+    );
+  } catch (error) { target.textContent = error.message || "Could not load events. Please try again."; return; }
+  const {data,error} = result;
   if (error) { target.textContent = "Could not load events: " + error.message; return; }
   const events = data || [];
   $("stat-events").textContent = events.length;
@@ -290,7 +336,15 @@ $("refresh-events").addEventListener("click",loadEvents);
 async function loadBookings() {
   const target=$("admin-bookings-list");
   target.textContent="Loading booking requests…";
-  const {data,error}=await supabase.from("bookings").select("id,reference,customer_name,email,phone,quantity,total_kes,customer_notes,booking_status,payment_status,created_at,events(title,event_date)").order("created_at",{ascending:false}).limit(200);
+  let result;
+  try {
+    result = await withTimeout(
+      supabase.from("bookings").select("id,reference,customer_name,email,phone,quantity,total_kes,customer_notes,booking_status,payment_status,created_at,events(title,event_date)").order("created_at",{ascending:false}).limit(200),
+      15000,
+      "Loading bookings timed out. Check your connection and use Refresh to try again."
+    );
+  } catch(error) { target.textContent=error.message||"Could not load bookings. Please try again."; return; }
+  const {data,error}=result;
   if(error){target.textContent="Could not load bookings: "+error.message;return;}
   bookingRows=data||[];
   $("stat-pending").textContent=bookingRows.filter(row=>row.booking_status==="pending_review").length;
