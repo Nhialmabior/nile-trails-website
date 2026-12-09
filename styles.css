@@ -207,3 +207,34 @@
 .admin-workflow-guide ol{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:800px){.admin-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.admin-toolbar{align-items:flex-start;gap:14px;flex-direction:column}.admin-toolbar-actions{width:100%}.admin-booking-filters,.admin-resource-grid{grid-template-columns:1fr}.admin-stat{padding:14px}.admin-stat strong{font-size:25px}}
+
+
+/* Refined administrator sign-in and form controls */
+.admin-login{max-width:500px;padding:clamp(24px,4vw,38px);border:1px solid var(--line);box-shadow:0 18px 48px rgba(24,56,47,.07)}
+.admin-login-heading{margin-bottom:24px}.admin-login-heading .eyebrow{margin-bottom:8px}.admin-login-heading h2,.admin-recovery h2{margin:0 0 8px;font:500 32px/1.15 'Playfair Display',serif;color:var(--forest)}
+.admin-login-heading>p:last-child,.admin-recovery>p:not(.eyebrow){margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.admin-login form{gap:9px}.admin-login label{margin-top:10px;color:var(--forest);font-size:12px}
+.admin-login input{min-height:48px;border:1px solid #d9d7ce!important;border-radius:4px;background:#fff!important;padding:12px 14px!important;transition:border-color .18s ease,box-shadow .18s ease}
+.admin-login input:focus,.admin-panel-card input:focus,.admin-panel-card textarea:focus,.admin-panel-card select:focus{outline:none;border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,163,74,.16)}
+.password-field{position:relative;display:flex;align-items:center}.password-field input{padding-right:76px!important}
+.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:52px;padding:7px 9px;border:0;border-radius:3px;background:#f0eee7;color:var(--forest);font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.password-toggle:hover{background:#e7e1d3}.password-toggle:focus-visible,.text-link-button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.login-form-meta{display:flex;justify-content:flex-end;margin-top:1px}
+.text-link-button{padding:3px 0;border:0;background:none;color:#80602b;font:700 12px 'DM Sans',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.text-link-button:disabled{opacity:.6;cursor:wait}
+.admin-primary-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;align-self:stretch!important;margin-top:12px!important;border-radius:4px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.admin-primary-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 18px rgba(24,56,47,.16)}
+.admin-primary-btn:disabled{opacity:.72;cursor:wait}
+.button-spinner{display:none;width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:admin-spin .7s linear infinite}
+.is-loading .button-spinner{display:inline-block}
+@keyframes admin-spin{to{transform:rotate(360deg)}}
+.admin-login .form-message{min-height:18px;margin:5px 0 0;line-height:1.5;overflow-wrap:anywhere}
+.admin-recovery{margin-top:18px}.admin-recovery .eyebrow{margin-bottom:8px}.admin-recovery form{margin-top:18px}
+.admin-toolbar-actions .btn,.admin-form-actions .btn,.admin-section-heading>.btn{min-height:42px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.admin-toolbar-actions .btn:hover,.admin-form-actions .btn:hover,.admin-section-heading>.btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(24,56,47,.12)}
+.admin-panel-card input:not([type=checkbox]),.admin-panel-card textarea,.admin-panel-card select{border-radius:3px;min-height:44px}
+.admin-panel-card textarea{resize:vertical;line-height:1.55}
+.admin-form-actions .btn:disabled,.admin-section-heading .btn:disabled{opacity:.6;cursor:wait}
+[hidden]{display:none!important}
+@media(max-width:560px){.admin-login{padding:24px 20px}.admin-login-heading h2,.admin-recovery h2{font-size:29px}.admin-primary-btn{width:100%}.admin-toolbar-actions .btn{flex:1}.admin-form-actions .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){.button-spinner{animation:none}.admin-primary-btn,.admin-toolbar-actions .btn,.admin-form-actions .btn,.admin-section-heading>.btn{transition:none}}
