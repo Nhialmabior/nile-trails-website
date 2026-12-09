@@ -21,7 +21,8 @@ module.exports = async (req, res) => {
   const email = clean(body.email, 160).toLowerCase();
   const phone = clean(body.phone, 20).replace(/[\s()-]/g, "");
   const quantity = Number(body.quantity);
-  const notes = clean(body.notes, 500);\n  const contactConsent = body.contactConsent === true;
+  const notes = clean(body.notes, 500);
+  const contactConsent = body.contactConsent === true;
 
   if (!eventId || customerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Please provide a valid event, full name and email address." });
@@ -29,7 +30,10 @@ module.exports = async (req, res) => {
   if (!/^\+?\d{9,15}$/.test(phone)) {
     return res.status(400).json({ error: "Please enter a valid phone number, including country code if needed." });
   }
-  if (!contactConsent) {\n    return res.status(400).json({ error: "Please confirm that Nile Trails Co. may contact you about this booking request." });\n  }\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+  if (!contactConsent) {
+    return res.status(400).json({ error: "Please confirm that Nile Trails Co. may contact you about this booking request." });
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
     return res.status(400).json({ error: "You can request between 1 and 10 places per booking." });
   }
 
@@ -64,7 +68,8 @@ module.exports = async (req, res) => {
         quantity,
         unit_price_kes: event.price_kes,
         total_kes: total,
-        customer_notes: notes || null,\n        contact_consent: true,
+        customer_notes: notes || null,
+        contact_consent: true,
         booking_status: "pending_review",
         payment_status: "not_started"
       })
