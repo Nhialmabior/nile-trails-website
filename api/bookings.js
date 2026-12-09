@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomBytes, createHash } = require("crypto");
+const { isIP } = require("net");
 const { Redis } = require("@upstash/redis");
 const { Ratelimit } = require("@upstash/ratelimit");
 
@@ -27,10 +28,14 @@ module.exports = async (req, res) => {
 
   // Vercel overwrites these client-IP headers at its edge. Do not trust
   // arbitrary client-supplied headers such as X-Client-IP.
-  const forwardedIp = req.headers["x-real-ip"] || req.headers["x-forwarded-for"];
-  const clientIp = Array.isArray(forwardedIp)
-    ? forwardedIp[0]
-    : String(forwardedIp || "unknown").split(",")[0].trim() || "unknown";
+  const rawClientIp = req.headers["x-real-ip"];
+  const clientIp = Array.isArray(rawClientIp) ? rawClientIp[0] : String(rawClientIp || "").trim();
+
+  // Never put unidentified clients into one shared rate-limit bucket.
+  if (!clientIp || !isIP(clientIp)) {
+    console.error("Booking rate limiter could not identify a valid client IP.");
+    return res.status(503).json({ error: "Online booking is temporarily unavailable. Please try again later." });
+  }
 
   if (!bookingRateLimiter) {
     console.error("Booking rate limiter is not configured.");
@@ -65,7 +70,10 @@ module.exports = async (req, res) => {
   }
 
   const body = req.body || {};
-  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 12000) return res.status(413).json({ error: "The booking request is too large." });
+  if (Buffer.byteLength(JSON.stringify(body) || "", "utf8") > 12000) return res.status(413).json({ error: "The booking request is too large." });
+  if (typeof body !== "object" || Array.isArray(body)) {
+    return res.status(400).json({ error: "Please submit a valid booking request." });
+  }
   const eventId = clean(body.eventId, 64);
   const idempotencyKey = clean(body.idempotencyKey, 36);
   const customerName = clean(body.customerName, 100);
