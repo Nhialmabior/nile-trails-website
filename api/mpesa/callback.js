@@ -62,6 +62,17 @@ module.exports = async (req, res) => {
     }
     if (payment.status === "paid") return res.status(200).json({ ResultCode: 0, ResultDesc: "Already processed." });
 
+    // Persist every matched callback before attempting remote verification.
+    // This gives the admin reconciliation endpoint the original receipt and
+    // phone metadata if Daraja or Supabase is temporarily unavailable.
+    const { error: callbackSaveError } = await supabase.from("booking_payments").update({
+      result_code: resultCode,
+      result_description: resultDescription,
+      callback_payload: req.body,
+      updated_at: new Date().toISOString()
+    }).eq("id", payment.id).neq("status", "paid");
+    if (callbackSaveError) throw callbackSaveError;
+
     const items = callback?.CallbackMetadata?.Item || [];
     const item = name => items.find(entry => entry.Name === name)?.Value;
     if (resultCode === 0) {
