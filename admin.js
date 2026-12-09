@@ -90,7 +90,15 @@ async function init() {
     const {data:{session},error} = await supabase.auth.getSession();
     if (error) throw error;
     if (session) await showDashboard(session.user);
-  } catch (error) { $("login-message").textContent = error.message || "Unable to initialise sign in."; }
+  } catch (error) {
+    $("login-message").textContent = error.message || "Unable to initialise sign in.";
+  } finally {
+    const loader = $("site-loader");
+    if (loader) {
+      loader.classList.add("is-hidden");
+      window.setTimeout(() => loader.remove(), 350);
+    }
+  }
 }
 
 function setButtonLoading(button, loading, label) {
