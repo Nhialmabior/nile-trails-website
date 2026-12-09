@@ -65,10 +65,11 @@ document.addEventListener("DOMContentLoaded", () => {
   async function checkStatus() {
     result.textContent = "Checking booking status…";
     panel.hidden = true;
-    const url = "/api/booking-status?reference=" +
-      encodeURIComponent(referenceInput.value.trim()) + "&email=" +
-      encodeURIComponent(emailInput.value.trim());
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const response = await fetch("/api/booking-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ reference: referenceInput.value.trim(), email: emailInput.value.trim() })
+    });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Could not check this booking.");
     showStatus(payload.booking);
@@ -114,10 +115,4 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("reference")) referenceInput.value = params.get("reference").toUpperCase();
-  if (params.get("email")) emailInput.value = params.get("email");
-  if (referenceInput.value && emailInput.value) {
-    checkStatus().catch(error => { result.textContent = error.message; });
-  }
 });
