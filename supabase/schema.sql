@@ -40,6 +40,7 @@ create table if not exists public.bookings (
     check (payment_status in ('not_started','pending','paid','failed','refunded')),
   payment_reference text,
   ticket_code text unique,
+  idempotency_key uuid unique,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -52,6 +53,7 @@ create table if not exists public.admin_users (
 create index if not exists events_public_date_idx on public.events (published, event_date);
 create index if not exists bookings_event_idx on public.bookings (event_id);
 create index if not exists bookings_created_idx on public.bookings (created_at desc);
+alter table public.bookings add column if not exists idempotency_key uuid unique;
 
 create or replace function public.is_nile_trails_admin()
 returns boolean
@@ -101,8 +103,8 @@ create policy "Admins can view their own admin record"
 -- Supabase service-role key. Never expose that key in browser code.
 
 
--- Enforce event capacity when a team member approves a booking.
--- The event row lock serializes approvals for the same event.
+-- Enforce capacity for pending and approved requests atomically.
+-- Locking the event row serializes concurrent inserts and status changes.
 create or replace function public.check_event_booking_capacity()
 returns trigger
 language plpgsql
@@ -111,12 +113,9 @@ set search_path = public
 as $$
 declare
   event_capacity integer;
-  already_approved integer;
+  active_places integer;
 begin
-  if new.booking_status = 'approved'
-     and (old.booking_status is distinct from 'approved'
-          or new.quantity > old.quantity
-          or new.event_id is distinct from old.event_id) then
+  if new.booking_status in ('pending_review','approved') then
     select capacity into event_capacity
       from public.events
       where id = new.event_id
@@ -126,13 +125,13 @@ begin
       raise exception 'The selected event no longer exists.';
     end if;
 
-    select coalesce(sum(quantity), 0)::integer into already_approved
+    select coalesce(sum(quantity), 0)::integer into active_places
       from public.bookings
       where event_id = new.event_id
-        and booking_status = 'approved'
+        and booking_status in ('pending_review','approved')
         and id is distinct from new.id;
 
-    if already_approved + new.quantity > event_capacity then
+    if active_places + new.quantity > event_capacity then
       raise exception 'There are not enough places remaining for this event.';
     end if;
   end if;
@@ -142,13 +141,12 @@ $$;
 
 drop trigger if exists bookings_capacity_guard on public.bookings;
 create trigger bookings_capacity_guard
-  before update of booking_status, quantity, event_id
+  before insert or update of booking_status, quantity, event_id
   on public.bookings
   for each row execute function public.check_event_booking_capacity();
 
-
--- Prevent an administrator from reducing an event's capacity below
--- the number of places already approved.
+-- Event capacity cannot be reduced below all active requests.
+-- Updating an event row also serializes against booking inserts.
 create or replace function public.check_event_capacity_not_below_approved()
 returns trigger
 language plpgsql
@@ -156,14 +154,15 @@ security definer
 set search_path = public
 as $$
 declare
-  approved_places integer;
+  active_places integer;
 begin
   if new.capacity < old.capacity then
-    select coalesce(sum(quantity), 0)::integer into approved_places
+    select coalesce(sum(quantity), 0)::integer into active_places
       from public.bookings
-      where event_id = old.id and booking_status = 'approved';
-    if new.capacity < approved_places then
-      raise exception 'Capacity cannot be lower than the number of already approved places (%).', approved_places;
+      where event_id = old.id
+        and booking_status in ('pending_review','approved');
+    if new.capacity < active_places then
+      raise exception 'Capacity cannot be lower than active booking requests (% places).', active_places;
     end if;
   end if;
   return new;
