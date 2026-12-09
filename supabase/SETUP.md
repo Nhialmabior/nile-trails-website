@@ -46,7 +46,7 @@ Redeploy the Preview environment after setting variables. Never paste credential
 8. The callback is matched to the stored checkout and merchant request IDs, and amount, receipt and phone are checked before a booking is marked paid. If a callback arrives before the checkout ID is saved, it is held in a private inbox for administrator reconciliation.
 9. If callback processing is interrupted, an authorised administrator can use **Reconcile M-Pesa** on the pending booking. Reconciliation checks Daraja directly and only updates the booking when the saved callback details also match.
 
-A successful STK initiation or browser message is not proof of payment. Complimentary bookings (KES 0) do not request M-Pesa payment. Ticket issuance and refund handling remain separate follow-up work; this integration does not yet issue tickets automatically.
+A successful STK initiation or browser message is not proof of payment. If Safaricom returns an ambiguous response or the network times out after submission, the booking stays pending and the customer must not retry until an administrator checks Daraja. Only a definitive Daraja rejection allows a retry. Complimentary bookings (KES 0) do not request M-Pesa payment. Ticket issuance and refund handling remain separate follow-up work; this integration does not yet issue tickets automatically.
 
 ## 4. Sandbox-only testing
 
