@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /booking.html
+Sitemap: https://nile-trails-website.vercel.app/sitemap.xml
