@@ -37,6 +37,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     phone.hidden = false;
     payButton.hidden = false;
+    payButton.textContent = "Pay with M-Pesa ↗";
+    payButton.disabled = false;
     paymentMessage.textContent = "";
     if (booking.booking_status === "approved" &&
         ["not_started", "failed"].includes(booking.payment_status)) {
