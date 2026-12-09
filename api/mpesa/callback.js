@@ -105,7 +105,7 @@ module.exports = async (req, res) => {
         })
       });
       const queryResult = await queryResponse.json().catch(() => ({}));
-      if (!queryResponse.ok || String(queryResult.ResponseCode) !== "0" || Number(queryResult.ResultCode) !== 0) {
+      if (!queryResponse.ok || String(queryResult.ResponseCode) !== "0" || Number(queryResult.ResultCode) !== 0 || String(queryResult.CheckoutRequestID || "") !== checkoutId || String(queryResult.MerchantRequestID || "") !== payment.merchant_request_id) {
         console.warn("Daraja STK Query did not independently confirm successful payment; payment remains pending.");
         return res.status(200).json({ ResultCode: 0, ResultDesc: "Payment is awaiting verification." });
       }
@@ -144,10 +144,11 @@ module.exports = async (req, res) => {
         updated_at: new Date().toISOString()
       }).eq("id", payment.id).neq("status", "paid");
       if (paymentUpdateError) throw paymentUpdateError;
-      await supabase.from("bookings").update({
+      const { error: bookingFailureUpdateError } = await supabase.from("bookings").update({
         payment_status: "failed",
         updated_at: new Date().toISOString()
       }).eq("id", payment.booking_id).neq("payment_status", "paid");
+      if (bookingFailureUpdateError) throw bookingFailureUpdateError;
     }
     return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback processed." });
   } catch (error) {
