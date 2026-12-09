@@ -101,6 +101,15 @@ module.exports = async (req, res) => {
         console.error("M-Pesa success callback failed amount, receipt or phone validation.");
         return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received for manual verification." });
       }
+      // Update the booking first. If the payment-row write then fails,
+      // a repeated callback can safely retry both writes.
+      const { error: bookingUpdateError } = await supabase.from("bookings").update({
+        payment_status: "paid",
+        payment_reference: receipt,
+        updated_at: new Date().toISOString()
+      }).eq("id", payment.booking_id);
+      if (bookingUpdateError) throw bookingUpdateError;
+
       const { error: paymentUpdateError } = await supabase.from("booking_payments").update({
         status: "paid",
         mpesa_receipt_number: receipt,
@@ -111,13 +120,6 @@ module.exports = async (req, res) => {
         updated_at: new Date().toISOString()
       }).eq("id", payment.id).neq("status", "paid");
       if (paymentUpdateError) throw paymentUpdateError;
-
-      const { error: bookingUpdateError } = await supabase.from("bookings").update({
-        payment_status: "paid",
-        payment_reference: receipt,
-        updated_at: new Date().toISOString()
-      }).eq("id", payment.booking_id);
-      if (bookingUpdateError) throw bookingUpdateError;
     } else {
       const { error: paymentUpdateError } = await supabase.from("booking_payments").update({
         status: "failed",
