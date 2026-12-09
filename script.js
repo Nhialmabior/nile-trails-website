@@ -38,20 +38,12 @@ document.addEventListener("DOMContentLoaded",()=>{
     });
   }
 
-  // Load cinematic videos only near the viewport. Pause them when they leave it.
+  // Videos load and play only while their sections are in view.
   const filmVideos=[...document.querySelectorAll(".ambient-film-video")];
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const saveData=!!(navigator.connection&&navigator.connection.saveData);
   filmVideos.forEach(video=>{
     const frame=video.closest(".home-film-section,.experiences-film-frame")||video.parentElement;
-    const toggle=frame.querySelector("[data-video-toggle]");
-    const updateToggle=()=>{
-      if(!toggle)return;
-      const playing=!video.paused&&!video.ended;
-      toggle.textContent=playing?"Pause video":"Play video";
-      toggle.setAttribute("aria-label",playing?"Pause video":"Play video");
-      toggle.setAttribute("aria-pressed",String(playing));
-    };
     const loadVideo=()=>{
       if(video.dataset.loaded)return;
       const source=video.dataset.videoSrc;
@@ -64,17 +56,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       if(reducedMotion||saveData)return;
       loadVideo();
       const attempt=video.play();
-      if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>updateToggle());
+      if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>{});
     };
-    video.addEventListener("play",updateToggle);
-    video.addEventListener("pause",updateToggle);
-    if(toggle)toggle.addEventListener("click",()=>{
-      if(video.paused){
-        loadVideo();
-        const attempt=video.play();
-        if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>updateToggle());
-      }else video.pause();
-    });
     if("IntersectionObserver"in window){
       const observer=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
@@ -85,9 +68,6 @@ document.addEventListener("DOMContentLoaded",()=>{
       observer.observe(frame);
     }else if(!reducedMotion&&!saveData){
       playVideo();
-    }
-    if(reducedMotion||saveData){
-      if(toggle)toggle.textContent="Play video";
     }
   });
   document.querySelectorAll("[data-year]").forEach(el=>el.textContent=new Date().getFullYear());
