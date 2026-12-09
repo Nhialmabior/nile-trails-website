@@ -14,6 +14,21 @@ const limiter = redisUrl && redisToken ? new Ratelimit({
   analytics: false
 }) : null;
 
+function darajaTimestamp() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + values.month + values.day + values.hour + values.minute + values.second;
+}
+
 const clean = (value, max = 160) => String(value || "").trim().slice(0, max);
 const json = (res, status, body) => res.status(status).json(body);
 const normalizePhone = value => {
@@ -134,7 +149,7 @@ module.exports = async (req, res) => {
 
     const { token, host } = await getAccessToken(MPESA_ENVIRONMENT, MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET);
     const shortcode = String(MPESA_SHORTCODE);
-    const timestamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+    const timestamp = darajaTimestamp();
     const password = Buffer.from(shortcode + MPESA_PASSKEY + timestamp).toString("base64");
     const transactionType = process.env.MPESA_TRANSACTION_TYPE || "CustomerPayBillOnline";
     if (!["CustomerPayBillOnline", "CustomerBuyGoodsOnline"].includes(transactionType)) {
@@ -151,7 +166,7 @@ module.exports = async (req, res) => {
       PhoneNumber: phone,
       CallBackURL: MPESA_CALLBACK_URL,
       AccountReference: booking.reference,
-      TransactionDesc: "Nile Trails booking " + booking.reference
+      TransactionDesc: "NileTrails"
     };
     const response = await fetch(host + "/mpesa/stkpush/v1/processrequest", {
       method: "POST",
