@@ -947,3 +947,82 @@
 @media(prefers-reduced-motion:reduce){
   .hero-photo-collage img{transition:none}
 }
+
+
+/* Editorial image-led page heroes: Our Story and Destinations */
+.page-hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:clamp(340px,36vw,470px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:clamp(76px,8vw,112px) clamp(22px,10vw,150px);
+  background-color:var(--deep);
+  background-position:center 48%;
+  background-size:cover;
+  box-shadow:0 18px 48px rgba(16,39,29,.16);
+  transition:box-shadow .45s ease;
+}
+.page-hero::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(90deg,rgba(8,24,18,.86) 0%,rgba(8,24,18,.62) 48%,rgba(8,24,18,.22) 100%),
+             linear-gradient(0deg,rgba(8,24,18,.34),rgba(8,24,18,.08) 65%);
+  transition:opacity .55s ease;
+}
+.page-hero::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:12px;
+  border:1px solid rgba(255,255,255,.16);
+  pointer-events:none;
+}
+.page-hero--story{
+  background-image:url("assets/images/gallery-02.webp");
+  background-position:center 44%;
+}
+.page-hero--destinations{
+  background-image:url("assets/images/l-naivasha.webp");
+  background-position:center 52%;
+}
+.page-hero:hover{
+  box-shadow:0 24px 58px rgba(16,39,29,.22);
+}
+.page-hero:hover::before{opacity:.92}
+.page-hero .eyebrow{color:#ead09a}
+.page-hero h1{
+  position:relative;
+  max-width:760px;
+  font-size:clamp(48px,6.2vw,78px);
+  text-shadow:0 3px 22px rgba(0,0,0,.22);
+}
+.page-hero h1 em{color:#f0d39a}
+.page-hero>p:last-child{
+  position:relative;
+  max-width:580px;
+  color:rgba(255,255,255,.91);
+  font-size:clamp(14px,1.25vw,16px);
+  line-height:1.85;
+  text-shadow:0 2px 14px rgba(0,0,0,.28);
+}
+@media(max-width:760px){
+  .page-hero{
+    min-height:360px;
+    padding:76px 26px 82px;
+    background-position:center;
+  }
+  .page-hero--story{background-position:54% center}
+  .page-hero--destinations{background-position:58% center}
+  .page-hero::before{
+    background:linear-gradient(90deg,rgba(8,24,18,.78),rgba(8,24,18,.42)),
+               linear-gradient(0deg,rgba(8,24,18,.35),rgba(8,24,18,.12));
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .page-hero,.page-hero::before{transition:none}
+}
