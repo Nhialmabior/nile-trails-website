@@ -11,23 +11,94 @@ const dateText = value => value ? new Date(value + "T00:00:00").toLocaleDateStri
 
 async function init() {
   try {
-    const response = await fetch("/api/config");
+    const response = await fetch("/api/config", {headers:{"Accept":"application/json"}});
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("The sign-in configuration endpoint returned a webpage instead of JSON (HTTP " + response.status + "). Please check the Vercel deployment and /api/config route.");
+    }
     const config = await response.json();
-    if (!response.ok || !config.supabaseUrl || !config.supabaseAnonKey) throw new Error("The dashboard could not load its Supabase configuration. Please contact the website administrator.");
+    if (!response.ok || !config.supabaseUrl || !config.supabaseAnonKey) throw new Error(config.error || "The dashboard could not load its Supabase configuration. Please contact the website administrator.");
     supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        loginBox.hidden = true;
+        panel.hidden = true;
+        $("admin-recovery").hidden = false;
+      }
+    });
     const {data:{session},error} = await supabase.auth.getSession();
     if (error) throw error;
     if (session) await showDashboard(session.user);
   } catch (error) { $("login-message").textContent = error.message || "Unable to initialise sign in."; }
 }
 
+function setButtonLoading(button, loading, label) {
+  if (!button) return;
+  button.disabled = loading;
+  button.classList.toggle("is-loading", loading);
+  const text = button.querySelector(".button-label");
+  if (text && label) text.textContent = loading ? label : button.dataset.defaultLabel;
+}
+["login-submit","recovery-submit"].forEach(id => {
+  const button = $(id);
+  if (button) button.dataset.defaultLabel = button.querySelector(".button-label")?.textContent || "";
+});
+$("toggle-password").addEventListener("click", () => togglePasswordVisibility("admin-password","toggle-password"));
+$("toggle-new-password").addEventListener("click", () => togglePasswordVisibility("new-admin-password","toggle-new-password"));
+function togglePasswordVisibility(inputId, buttonId) {
+  const input = $(inputId), button = $(buttonId);
+  const visible = input.type === "password";
+  input.type = visible ? "text" : "password";
+  button.setAttribute("aria-pressed", String(visible));
+  button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+  button.querySelector(".password-toggle-text").textContent = visible ? "Hide" : "Show";
+}
+$("forgot-password").addEventListener("click", async () => {
+  const email = $("admin-email").value.trim();
+  const message = $("login-message");
+  if (!supabase) { message.textContent = "The sign-in service is not ready. Refresh the page and try again."; return; }
+  if (!email) { message.textContent = "Enter your administrator email address first."; $("admin-email").focus(); return; }
+  const button = $("forgot-password");
+  button.disabled = true;
+  message.textContent = "Sending password reset instructions…";
+  try {
+    const {error} = await supabase.auth.resetPasswordForEmail(email, {redirectTo: window.location.origin + "/admin.html"});
+    if (error) throw error;
+    message.textContent = "If an account exists for that email, password reset instructions have been sent. Check your inbox and spam folder.";
+  } catch (error) { message.textContent = error.message || "Could not send password reset email. Please try again."; }
+  finally { button.disabled = false; }
+});
+$("recovery-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = $("new-admin-password").value;
+  const confirmation = $("confirm-admin-password").value;
+  const message = $("recovery-message");
+  if (password.length < 8) { message.textContent = "Use at least 8 characters for your new password."; return; }
+  if (password !== confirmation) { message.textContent = "The passwords do not match."; return; }
+  const button = $("recovery-submit");
+  setButtonLoading(button,true,"Updating…");
+  message.textContent = "";
+  try {
+    const {data,error} = await supabase.auth.updateUser({password});
+    if (error) throw error;
+    $("admin-recovery").hidden = true;
+    $("recovery-form").reset();
+    await showDashboard(data.user);
+  } catch (error) { message.textContent = error.message || "Could not update the password. Request a new reset link."; }
+  finally { setButtonLoading(button,false); }
+});
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   if (!supabase) { $("login-message").textContent = "The sign-in service is not ready. Refresh the page and try again."; return; }
-  $("login-message").textContent = "Signing in…";
-  const {data,error} = await supabase.auth.signInWithPassword({email:$("admin-email").value.trim(),password:$("admin-password").value});
-  if (error) { $("login-message").textContent = error.message; return; }
-  await showDashboard(data.user);
+  const button = $("login-submit");
+  setButtonLoading(button,true,"Signing in…");
+  $("login-message").textContent = "";
+  try {
+    const {data,error} = await supabase.auth.signInWithPassword({email:$("admin-email").value.trim(),password:$("admin-password").value});
+    if (error) throw error;
+    await showDashboard(data.user);
+  } catch (error) { $("login-message").textContent = error.message || "Unable to sign in. Please try again."; }
+  finally { setButtonLoading(button,false); }
 });
 
 async function showDashboard(user) {
