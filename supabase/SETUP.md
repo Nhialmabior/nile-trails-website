@@ -38,14 +38,14 @@ Redeploy the Preview environment after setting variables. Never paste credential
 
 1. Customer submits a booking request. It is saved as `pending_review` with payment status `not_started`.
 2. A Nile Trails administrator reviews availability and changes the booking to `approved`.
-3. Customer opens **Booking status & payment** from the booking confirmation page (or visits `payment.html)).
+3. Customer opens **Booking status & payment** from the booking confirmation page (or visits `payment.html`).
 4. Customer enters the booking reference and email address used for the request.
 5. Only an approved booking can request STK Push. The M-Pesa phone number must match the number saved with the booking.
 6. The server calculates the amount from the saved booking; the browser cannot set the amount.
 7. Daraja sends the result to `/api/mpesa/callback`.
-8. The callback is matched to the stored checkout and merchant request IDs, and amount, receipt and phone are checked before a booking is marked paid.
+8. The callback is matched to the stored checkout and merchant request IDs, and amount, receipt and phone are checked before a booking is marked paid.\n9. If callback processing is interrupted, an authorised administrator can use **Reconcile M-Pesa** on the pending booking. Reconciliation checks Daraja directly and only updates the booking when the saved callback details also match.
 
-A successful STK initiation or browser message is not proof of payment. A booking is not a paid ticket until the callback has been processed. Ticket issuance, reconciliation of ambiguous callbacks, and refund handling remain separate follow-up work.
+A successful STK initiation or browser message is not proof of payment. Complimentary bookings (KES 0) do not request M-Pesa payment. Ticket issuance and refund handling remain separate follow-up work; this integration does not yet issue tickets automatically.
 
 ## 4. Sandbox-only testing
 
