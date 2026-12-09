@@ -11,10 +11,10 @@ function darajaTimestamp() {
 
 const clean = (value, max = 160) => String(value || "").trim().slice(0, max);
 const normalizePhone = value => {
-  let phone = String(value || "").replace(/[\\s()+-]/g, "");
+  let phone = String(value || "").replace(/[\s()+-]/g, "");
   if (phone.startsWith("0")) phone = "254" + phone.slice(1);
   if (phone.startsWith("7") || phone.startsWith("1")) phone = "254" + phone;
-  return /^254[17]\\d{8}$/.test(phone) ? phone : null;
+  return /^254[17]\d{8}$/.test(phone) ? phone : null;
 };
 
 module.exports = async (req, res) => {
@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: "Method not allowed." });
   }
   const authHeader = req.headers.authorization || "";
-  const bearer = authHeader.match(/^Bearer\\s+(.+)$/i);
+  const bearer = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!bearer) return res.status(401).json({ error: "Administrator sign-in is required." });
 
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, MPESA_ENVIRONMENT,
