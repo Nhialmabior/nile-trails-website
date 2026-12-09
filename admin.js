@@ -5,6 +5,66 @@ const loginBox = $("admin-login");
 const panel = $("admin-panel");
 let supabase;
 let bookingRows = [];
+
+// Admin inactivity policy: sign out after 30 minutes without user activity.
+const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
+const SESSION_WARNING_MS = 28 * 60 * 1000;
+let inactivityTimer = null;
+let warningTimer = null;
+let adminSessionActive = false;
+const activityEvents = ["pointerdown","pointermove","keydown","scroll","touchstart","click"];
+
+function clearInactivityTimers() {
+  clearTimeout(inactivityTimer);
+  clearTimeout(warningTimer);
+  inactivityTimer = null;
+  warningTimer = null;
+}
+function stopInactivityMonitor() {
+  adminSessionActive = false;
+  clearInactivityTimers();
+  activityEvents.forEach(type => document.removeEventListener(type, registerAdminActivity));
+}
+function registerAdminActivity() {
+  if (!adminSessionActive) return;
+  clearInactivityTimers();
+  warningTimer = setTimeout(() => {
+    if (!adminSessionActive) return;
+    const continueSession = window.confirm("You have been inactive for 28 minutes. Your admin session will expire in 2 minutes. Select OK to stay signed in.");
+    if (continueSession) {
+      scheduleAdminTimeout();
+    } else {
+      expireAdminSession();
+    }
+  }, SESSION_WARNING_MS);
+  inactivityTimer = setTimeout(expireAdminSession, INACTIVITY_LIMIT_MS);
+}
+function scheduleAdminTimeout() {
+  clearInactivityTimers();
+  warningTimer = setTimeout(() => {
+    if (!adminSessionActive) return;
+    const continueSession = window.confirm("Your admin session is about to expire due to inactivity. Select OK to remain signed in.");
+    if (continueSession) scheduleAdminTimeout();
+    else expireAdminSession();
+  }, SESSION_WARNING_MS);
+  inactivityTimer = setTimeout(expireAdminSession, INACTIVITY_LIMIT_MS);
+}
+async function expireAdminSession() {
+  if (!adminSessionActive) return;
+  stopInactivityMonitor();
+  try { await supabase.auth.signOut({scope:"local"}); } catch (error) { console.error("Automatic sign-out failed:", error); }
+  panel.hidden = true;
+  loginBox.hidden = false;
+  $("admin-recovery").hidden = true;
+  $("login-form").reset();
+  $("login-message").textContent = "You were automatically signed out after 30 minutes of inactivity. Please sign in again.";
+}
+function startInactivityMonitor() {
+  stopInactivityMonitor();
+  adminSessionActive = true;
+  activityEvents.forEach(type => document.addEventListener(type, registerAdminActivity, {passive:true}));
+  registerAdminActivity();
+}
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = value => new Intl.NumberFormat("en-KE", {style:"currency",currency:"KES",maximumFractionDigits:0}).format(Number(value)||0);
 const dateText = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"}) : "Date not set";
@@ -111,11 +171,13 @@ async function showDashboard(user) {
   $("admin-welcome").textContent = "Signed in as " + (user.email || "authorised administrator");
   loginBox.hidden = true;
   panel.hidden = false;
+  startInactivityMonitor();
   await Promise.all([loadEvents(),loadBookings()]);
 }
 
 $("sign-out").addEventListener("click", async () => {
-  await supabase.auth.signOut();
+  stopInactivityMonitor();
+  await supabase.auth.signOut({scope:"local"});
   panel.hidden=true; loginBox.hidden=false; $("login-form").reset();
   $("login-message").textContent="You have signed out.";
 });
