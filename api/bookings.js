@@ -70,15 +70,15 @@ module.exports = async (req, res) => {
   const idempotencyKey = clean(body.idempotencyKey, 36);
   const customerName = clean(body.customerName, 100);
   const email = clean(body.email, 160).toLowerCase();
-  const phone = clean(body.phone, 20).replace(/[\\s()-]/g, "");
+  const phone = clean(body.phone, 20).replace(/[\s()-]/g, "");
   const quantity = Number(body.quantity);
   const notes = clean(body.notes, 500);
   const contactConsent = body.contactConsent === true;
 
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey) || customerName.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey) || customerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Please provide a valid event, full name and email address." });
   }
-  if (!/^\\+?\\d{9,15}$/.test(phone)) {
+  if (!/^\+?\d{9,15}$/.test(phone)) {
     return res.status(400).json({ error: "Please enter a valid phone number, including country code if needed." });
   }
   if (!contactConsent) {
