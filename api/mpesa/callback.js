@@ -164,11 +164,23 @@ module.exports = async (req, res) => {
         updated_at: new Date().toISOString()
       }).eq("id", payment.id).neq("status", "paid");
       if (paymentUpdateError) throw paymentUpdateError;
-      const { error: bookingFailureUpdateError } = await supabase.from("bookings").update({
-        payment_status: "failed",
-        updated_at: new Date().toISOString()
-      }).eq("id", payment.booking_id).neq("payment_status", "paid");
-      if (bookingFailureUpdateError) throw bookingFailureUpdateError;
+      // A delayed duplicate failure callback from an older attempt must not
+      // overwrite the state of a newer payment attempt for this booking.
+      const { data: latestAttempt, error: latestAttemptError } = await supabase
+        .from("booking_payments")
+        .select("id")
+        .eq("booking_id", payment.booking_id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestAttemptError) throw latestAttemptError;
+      if (latestAttempt?.id === payment.id) {
+        const { error: bookingFailureUpdateError } = await supabase.from("bookings").update({
+          payment_status: "failed",
+          updated_at: new Date().toISOString()
+        }).eq("id", payment.booking_id).neq("payment_status", "paid");
+        if (bookingFailureUpdateError) throw bookingFailureUpdateError;
+      }
     }
     return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback processed." });
   } catch (error) {
