@@ -1,0 +1,98 @@
+const { createClient } = require("@supabase/supabase-js");
+
+const clean = (value, max = 160) => String(value || "").trim().slice(0, max);
+const normalizePhone = value => {
+  let phone = String(value || "").replace(/[\s()+-]/g, "");
+  if (phone.startsWith("0")) phone = "254" + phone.slice(1);
+  if (phone.startsWith("7") || phone.startsWith("1")) phone = "254" + phone;
+  return /^254[17]\d{8}$/.test(phone) ? phone : null;
+};
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    console.error("M-Pesa callback received but Supabase server configuration is missing.");
+    return res.status(503).json({ ResultCode: 1, ResultDesc: "Callback service unavailable." });
+  }
+
+  try {
+    const callback = req.body?.Body?.stkCallback;
+    const checkoutId = clean(callback?.CheckoutRequestID, 120);
+    const merchantId = clean(callback?.MerchantRequestID, 120);
+    const resultCode = Number(callback?.ResultCode);
+    const resultDescription = clean(callback?.ResultDesc, 500);
+    if (!checkoutId || !merchantId || !Number.isInteger(resultCode)) {
+      return res.status(400).json({ ResultCode: 1, ResultDesc: "Invalid callback payload." });
+    }
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    });
+    const { data: payment, error } = await supabase
+      .from("booking_payments")
+      .select("id,booking_id,amount_kes,phone_number,status,checkout_request_id,merchant_request_id")
+      .eq("checkout_request_id", checkoutId)
+      .eq("merchant_request_id", merchantId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!payment) {
+      console.warn("M-Pesa callback did not match a stored checkout request.");
+      return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received." });
+    }
+    if (payment.status === "paid") return res.status(200).json({ ResultCode: 0, ResultDesc: "Already processed." });
+
+    const items = callback?.CallbackMetadata?.Item || [];
+    const item = name => items.find(entry => entry.Name === name)?.Value;
+    if (resultCode === 0) {
+      const amount = Number(item("Amount"));
+      const receipt = clean(item("MpesaReceiptNumber"), 32).toUpperCase();
+      const callbackPhone = normalizePhone(item("PhoneNumber"));
+      if (amount !== Number(payment.amount_kes) || !receipt || !callbackPhone || callbackPhone !== payment.phone_number) {
+        console.error("M-Pesa success callback failed amount, receipt or phone validation.");
+        return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received for manual verification." });
+      }
+      const { error: paymentUpdateError } = await supabase.from("booking_payments").update({
+        status: "paid",
+        mpesa_receipt_number: receipt,
+        result_code: resultCode,
+        result_description: resultDescription,
+        callback_payload: req.body,
+        paid_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }).eq("id", payment.id).neq("status", "paid");
+      if (paymentUpdateError) throw paymentUpdateError;
+
+      const { error: bookingUpdateError } = await supabase.from("bookings").update({
+        payment_status: "paid",
+        payment_reference: receipt,
+        updated_at: new Date().toISOString()
+      }).eq("id", payment.booking_id);
+      if (bookingUpdateError) throw bookingUpdateError;
+    } else {
+      const { error: paymentUpdateError } = await supabase.from("booking_payments").update({
+        status: "failed",
+        result_code: resultCode,
+        result_description: resultDescription,
+        callback_payload: req.body,
+        updated_at: new Date().toISOString()
+      }).eq("id", payment.id).neq("status", "paid");
+      if (paymentUpdateError) throw paymentUpdateError;
+      await supabase.from("bookings").update({
+        payment_status: "failed",
+        updated_at: new Date().toISOString()
+      }).eq("id", payment.booking_id).neq("payment_status", "paid");
+    }
+    return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback processed." });
+  } catch (error) {
+    console.error("M-Pesa callback processing error:", error.message);
+    // Acknowledge the callback; an operational reconciliation check is needed
+    // for any callback that could not be processed.
+    return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received for review." });
+  }
+};
