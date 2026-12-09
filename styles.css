@@ -646,3 +646,126 @@
  .home-hero-editorial .actions{gap:9px}
  .home-hero-editorial .actions .btn{padding:12px 13px;font-size:10px}
 }
+
+
+/* Homepage destinations — editorial feature and supporting image rhythm */
+.home-destinations-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.16fr) minmax(300px,.84fr);
+  grid-template-rows:repeat(2,minmax(210px,1fr));
+  gap:18px;
+  align-items:stretch;
+}
+.home-destinations-grid .photo-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  min-width:0;
+  min-height:0;
+  height:auto;
+  max-height:none;
+  overflow:hidden;
+  isolation:isolate;
+  background:#203b30;
+  border-radius:3px;
+  box-shadow:0 14px 34px rgba(19,39,29,.09);
+}
+.home-destinations-grid .destination-feature{grid-row:1 / span 2;min-height:448px}
+.home-destinations-grid .destination-support{min-height:215px}
+.home-destinations-grid .photo-card img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  filter:saturate(.82) contrast(1.06) brightness(.94);
+  transition:transform .85s cubic-bezier(.2,.7,.2,1),filter .55s ease;
+}
+.home-destinations-grid .photo-card:hover img{
+  transform:scale(1.045);
+  filter:saturate(.98) contrast(1.05) brightness(.98);
+}
+.home-destinations-grid .photo-card::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:28% 0 0;
+  background:linear-gradient(180deg,rgba(9,22,16,0) 0%,rgba(9,22,16,.18) 34%,rgba(9,22,16,.82) 100%);
+  pointer-events:none;
+}
+.home-destinations-grid .photo-card::before{
+  content:"";
+  position:absolute;
+  z-index:1;
+  top:18px;
+  right:18px;
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.65);
+  border-radius:50%;
+  color:#fff;
+  font:600 9px 'DM Sans',sans-serif;
+  letter-spacing:.08em;
+  backdrop-filter:blur(8px);
+  background:rgba(12,30,22,.18);
+}
+.home-destinations-grid .destination-feature::before{content:"01"}
+.home-destinations-grid .destination-support:nth-child(2)::before{content:"02"}
+.home-destinations-grid .destination-support:nth-child(3)::before{content:"03"}
+.home-destinations-grid .photo-card span,
+.home-destinations-grid .photo-card h3,
+.home-destinations-grid .photo-card i{
+  position:relative;
+  z-index:2;
+  left:auto;
+  bottom:auto;
+  margin-left:26px;
+  margin-right:26px;
+}
+.home-destinations-grid .photo-card span{
+  order:1;
+  margin-bottom:7px;
+  color:#e8d09d;
+  font-size:9px;
+  letter-spacing:.16em;
+}
+.home-destinations-grid .photo-card h3{
+  order:2;
+  margin-top:0;
+  margin-bottom:0;
+  color:#fff;
+  font:500 clamp(23px,2.5vw,34px)/1.1 'Playfair Display',serif;
+  letter-spacing:-.02em;
+}
+.home-destinations-grid .destination-feature h3{font-size:clamp(32px,3.4vw,46px)}
+.home-destinations-grid .photo-card i{
+  order:3;
+  display:block;
+  margin-top:12px;
+  margin-bottom:24px;
+  color:rgba(255,255,255,.84);
+  font-size:10px;
+  font-style:normal;
+  letter-spacing:.04em;
+}
+.home-destinations-grid .destination-feature i{margin-bottom:30px}
+@media(max-width:850px){
+  .home-destinations-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:340px 210px;gap:12px}
+  .home-destinations-grid .destination-feature{grid-row:1;grid-column:1 / -1;min-height:340px}
+  .home-destinations-grid .destination-support{min-height:210px}
+  .home-destinations-grid .photo-card span,.home-destinations-grid .photo-card h3,.home-destinations-grid .photo-card i{margin-left:18px;margin-right:18px}
+}
+@media(max-width:560px){
+  .home-destinations-grid{grid-template-columns:1fr;grid-template-rows:290px 220px 220px;gap:12px}
+  .home-destinations-grid .destination-feature{grid-column:1;min-height:290px}
+  .home-destinations-grid .destination-support{min-height:220px}
+  .home-destinations-grid .photo-card h3{font-size:26px}
+  .home-destinations-grid .destination-feature h3{font-size:34px}
+}
+@media(prefers-reduced-motion:reduce){
+  .home-destinations-grid .photo-card img{transition:none}
+}
