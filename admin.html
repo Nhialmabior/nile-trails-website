@@ -17,14 +17,14 @@
 </div>
 <div class="admin-quick-links"><a href="#event-management">Manage events</a><a href="#booking-management">Review bookings</a><a href="#admin-resources">Admin resources</a></div>
 <div class="admin-columns"><section class="admin-panel-card" id="event-management"><h3 id="event-form-heading">Add an event</h3><form id="event-form">
-<input type="hidden" id="event-id">
+<input type="hidden" id="event-id"><input type="hidden" id="event-image-url">
 <label for="event-title">Event name</label><input id="event-title" required maxlength="120">
 <label for="event-slug">URL slug</label><input id="event-slug" required maxlength="140" placeholder="e.g. longonot-hike">
 <label for="event-destination">Destination</label><input id="event-destination" required maxlength="120">
 <label for="event-date">Date</label><input id="event-date" type="date" required>
 <label for="event-time">Start time</label><input id="event-time" type="time">
 <label for="event-description">Description</label><textarea id="event-description" rows="3" required maxlength="1200"></textarea>
-<label for="event-image">Event poster image URL</label><input id="event-image" type="url" maxlength="1000" placeholder="https://…"><label for="event-ticket-url">Ticket purchase link (optional)</label><input id="event-ticket-url" type="url" maxlength="1000" placeholder="https://…"><small class="admin-field-note">Add the official checkout link when it is available. Leave blank to collect booking requests for now.</small>
+<label for="event-poster-file">Event poster</label><input id="event-poster-file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="event-poster-help"><small class="admin-field-note" id="event-poster-help">Choose a JPG, PNG or WebP poster from your device (maximum 8 MB). A preview will appear here before you save.</small><div class="event-poster-upload-preview" id="event-poster-preview" hidden><img id="event-poster-preview-image" alt="Selected event poster preview"><span id="event-poster-preview-label">Poster preview</span></div><label for="event-ticket-url">Ticket purchase link (optional)</label><input id="event-ticket-url" type="url" maxlength="1000" placeholder="https://…"><small class="admin-field-note">Add the official checkout link when it is available. Leave blank to collect booking requests for now.</small>
 <div class="admin-form-grid"><div><label for="event-price">Ticket price (KES)</label><input id="event-price" type="number" min="0" step="1" value="0" required></div><div><label for="event-capacity">Capacity</label><input id="event-capacity" type="number" min="1" step="1" value="30" required></div></div>
 <label class="admin-check"><input id="event-published" type="checkbox"> Publish event on the website</label>
 <div class="admin-form-actions"><button class="btn" type="submit">Save event</button><button class="btn btn-light" id="event-reset" type="button">Clear form</button></div><p class="form-message" id="event-message" role="status"></p>
@@ -44,7 +44,7 @@
 </div>
 <div class="admin-workflow-guide"><h4>Administrator operating guide</h4><ol>
 <li><b>Create an event:</b> enter the confirmed title, destination, date, time, description, price and capacity.</li>
-<li><b>Add the poster:</b> provide a publicly accessible HTTPS image URL. Check that the poster belongs to the correct event before saving.</li>
+<li><b>Add the poster:</b> select the approved JPG, PNG or WebP poster from your device and check its preview before saving. The website uploads it to its event-poster storage.</li>
 <li><b>Publish carefully:</b> leave the event as a draft until its details and poster are approved. Publishing a past-dated event places it in the archive.</li>
 <li><b>Review bookings:</b> check the event, requested places and customer contact details before changing a request to Approved or Cancelled.</li>
 <li><b>Confirm payment separately:</b> this dashboard does not collect or verify M-Pesa payments and approval is not proof of payment or an admission ticket.</li>
