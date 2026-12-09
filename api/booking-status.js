@@ -16,8 +16,8 @@ const limiter = redisUrl && redisToken ? new Ratelimit({
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
   const rawIp = req.headers["x-real-ip"];
@@ -30,8 +30,9 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: "Booking status is temporarily unavailable." });
   }
 
-  const reference = String(req.query.reference || "").trim().toUpperCase();
-  const email = String(req.query.email || "").trim().toLowerCase();
+  const body = req.body || {};
+  const reference = String(body.reference || "").trim().toUpperCase();
+  const email = String(body.email || "").trim().toLowerCase();
   if (!/^NT-[A-F0-9]{8}$/.test(reference) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Enter a valid booking reference and email address." });
   }
