@@ -102,6 +102,10 @@ module.exports = async (req, res) => {
     auth: { autoRefreshToken: false, persistSession: false }
   });
 
+  let paymentRecord = null;
+  let bookingRecord = null;
+  let darajaRequestSubmitted = false;
+
   try {
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
@@ -111,6 +115,7 @@ module.exports = async (req, res) => {
       .maybeSingle();
     if (bookingError) throw bookingError;
     if (!booking) return json(res, 404, { error: "We could not find a booking matching those details." });
+    bookingRecord = booking;
     if (booking.booking_status !== "approved") return json(res, 409, { error: "Your booking must be approved by the Nile Trails team before payment." });
     if (booking.payment_status === "paid") return json(res, 409, { error: "This booking has already been paid." });
     if (booking.payment_status === "pending") return json(res, 409, { error: "A payment attempt is already pending. Check the booking status or contact the team before requesting another prompt." });
@@ -147,6 +152,7 @@ module.exports = async (req, res) => {
       if (insertError.code === "23505") return json(res, 409, { error: "A payment attempt is already active for this booking. Please check your phone or contact the team." });
       throw insertError;
     }
+    paymentRecord = payment;
 
     // Mark the booking pending before contacting Daraja. A very fast callback
     // must never be overwritten by a later "pending" write from this request.
@@ -163,7 +169,6 @@ module.exports = async (req, res) => {
       throw bookingPendingError;
     }
 
-    let darajaRequestSubmitted = false;
     const { token, host } = await getAccessToken(MPESA_ENVIRONMENT, MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET);
     const shortcode = String(MPESA_SHORTCODE);
     const timestamp = darajaTimestamp();
@@ -233,16 +238,16 @@ module.exports = async (req, res) => {
     console.error("M-Pesa STK Push error:", error.message);
     // Fail safely only when the request was never sent to Daraja. Once the
     // request is submitted, its outcome is unknown until reconciliation.
-    if (typeof darajaRequestSubmitted !== "undefined" && !darajaRequestSubmitted) {
+    if (!darajaRequestSubmitted && paymentRecord?.id && bookingRecord?.id) {
       const { error: paymentFailureError } = await supabase.from("booking_payments").update({
         status: "failed",
         result_description: "The payment request could not be sent to Daraja.",
         updated_at: new Date().toISOString()
-      }).eq("id", payment.id).eq("status", "initiating");
+      }).eq("id", paymentRecord.id).eq("status", "initiating");
       if (!paymentFailureError) {
         await supabase.from("bookings").update({
           payment_status: "failed", updated_at: new Date().toISOString()
-        }).eq("id", booking.id).eq("payment_status", "pending");
+        }).eq("id", bookingRecord.id).eq("payment_status", "pending");
       }
     }
     return json(res, 502, { error: "We could not confirm the payment request. If you received an M-Pesa prompt, do not retry; contact the team to verify its status." });
