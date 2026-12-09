@@ -18,6 +18,7 @@ module.exports = async (req, res) => {
   const body = req.body || {};
   if (Buffer.byteLength(JSON.stringify(body), "utf8") > 12000) return res.status(413).json({ error: "The booking request is too large." });
   const eventId = clean(body.eventId, 64);
+  const idempotencyKey = clean(body.idempotencyKey, 36);
   const customerName = clean(body.customerName, 100);
   const email = clean(body.email, 160).toLowerCase();
   const phone = clean(body.phone, 20).replace(/[\s()-]/g, "");
@@ -25,7 +26,7 @@ module.exports = async (req, res) => {
   const notes = clean(body.notes, 500);
   const contactConsent = body.contactConsent === true;
 
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId) || customerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey) || customerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Please provide a valid event, full name and email address." });
   }
   if (!/^\+?\d{9,15}$/.test(phone)) {
@@ -42,6 +43,10 @@ module.exports = async (req, res) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
+    const { data: priorBooking, error: priorError } = await supabase.from("bookings").select("reference,quantity,total_kes,booking_status,payment_status,created_at").eq("idempotency_key", idempotencyKey).maybeSingle();
+    if (priorError) throw priorError;
+    if (priorBooking) return res.status(200).json({ message: "Your booking request has already been received.", booking: priorBooking });
+
     const { data: event, error: eventError } = await supabase
       .from("events")
       .select("id,title,event_date,price_kes,capacity,published")
@@ -57,17 +62,13 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "Bookings for this event have closed." });
     }
 
-    const { data: existingRequests, error: capacityError } = await supabase.from("bookings").select("quantity").eq("event_id", event.id).in("booking_status", ["pending_review", "approved"]);
-    if (capacityError) throw capacityError;
-    const placesRequested = (existingRequests || []).reduce((sum, row) => sum + Number(row.quantity || 0), 0);
-    if (placesRequested + quantity > Number(event.capacity)) return res.status(409).json({ error: "There are not enough places currently available for this request. Please reduce the number of places or contact the team." });
-
     const reference = "NT-" + randomBytes(4).toString("hex").toUpperCase();
     const total = Number(event.price_kes) * quantity;
     const { data: booking, error } = await supabase
       .from("bookings")
       .insert({
         reference,
+        idempotency_key: idempotencyKey,
         event_id: event.id,
         customer_name: customerName,
         email,
@@ -83,7 +84,14 @@ module.exports = async (req, res) => {
       .select("reference,quantity,total_kes,booking_status,payment_status,created_at")
       .single();
 
-    if (error) throw error;
+    if (error && error.code === "23505") {
+      const { data: duplicate } = await supabase.from("bookings").select("reference,quantity,total_kes,booking_status,payment_status,created_at").eq("idempotency_key", idempotencyKey).maybeSingle();
+      if (duplicate) return res.status(200).json({ message: "Your booking request has already been received.", booking: duplicate });
+    }
+    if (error) {
+      if (String(error.message || "").includes("not enough places")) return res.status(409).json({ error: "There are not enough places currently available for this request. Please reduce the number of places or contact the team." });
+      throw error;
+    }
     return res.status(201).json({
       message: "Your booking request has been received. The Nile Trails team will contact you to confirm availability and payment arrangements.",
       eventName: event.title,
