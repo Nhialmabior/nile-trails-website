@@ -43,7 +43,8 @@ Redeploy the Preview environment after setting variables. Never paste credential
 5. Only an approved booking can request STK Push. The M-Pesa phone number must match the number saved with the booking.
 6. The server calculates the amount from the saved booking; the browser cannot set the amount.
 7. Daraja sends the result to `/api/mpesa/callback`.
-8. The callback is matched to the stored checkout and merchant request IDs, and amount, receipt and phone are checked before a booking is marked paid. If a callback arrives before the checkout ID is saved, it is held in a private inbox for administrator reconciliation.\n9. If callback processing is interrupted, an authorised administrator can use **Reconcile M-Pesa** on the pending booking. Reconciliation checks Daraja directly and only updates the booking when the saved callback details also match.
+8. The callback is matched to the stored checkout and merchant request IDs, and amount, receipt and phone are checked before a booking is marked paid. If a callback arrives before the checkout ID is saved, it is held in a private inbox for administrator reconciliation.
+9. If callback processing is interrupted, an authorised administrator can use **Reconcile M-Pesa** on the pending booking. Reconciliation checks Daraja directly and only updates the booking when the saved callback details also match.
 
 A successful STK initiation or browser message is not proof of payment. Complimentary bookings (KES 0) do not request M-Pesa payment. Ticket issuance and refund handling remain separate follow-up work; this integration does not yet issue tickets automatically.
 
