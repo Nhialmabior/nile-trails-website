@@ -365,10 +365,22 @@ function renderBookings() {
 }
 async function updateBookingStatus(id,status){
   const select=document.querySelector('[data-booking-status="'+id+'"]');
+  const previousStatus=bookingRows.find(row=>row.id===id)?.booking_status;
   if(select) select.disabled=true;
-  const {error}=await supabase.from("bookings").update({booking_status:status,updated_at:new Date().toISOString()}).eq("id",id);
-  if(error){alert(error.message);await loadBookings();return;}
-  await loadBookings();
+  try {
+    const {error}=await withTimeout(
+      supabase.from("bookings").update({booking_status:status,updated_at:new Date().toISOString()}).eq("id",id),
+      15000,
+      "Updating this booking timed out. Refresh the booking list to confirm its current status."
+    );
+    if(error) throw error;
+    await loadBookings();
+  } catch(error) {
+    alert(error.message || "The booking status could not be updated. Please try again.");
+    if(select && previousStatus) select.value=previousStatus;
+  } finally {
+    if(select && select.isConnected) select.disabled=false;
+  }
 }
 $("booking-search").addEventListener("input",renderBookings);
 $("booking-filter").addEventListener("change",renderBookings);
