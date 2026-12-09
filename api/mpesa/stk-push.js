@@ -147,6 +147,21 @@ module.exports = async (req, res) => {
       throw insertError;
     }
 
+    // Mark the booking pending before contacting Daraja. A very fast callback
+    // must never be overwritten by a later "pending" write from this request.
+    const { error: bookingPendingError } = await supabase.from("bookings").update({
+      payment_status: "pending",
+      updated_at: new Date().toISOString()
+    }).eq("id", booking.id);
+    if (bookingPendingError) {
+      await supabase.from("booking_payments").update({
+        status: "failed",
+        result_description: "Could not safely set the booking to pending before contacting Daraja.",
+        updated_at: new Date().toISOString()
+      }).eq("id", payment.id);
+      throw bookingPendingError;
+    }
+
     const { token, host } = await getAccessToken(MPESA_ENVIRONMENT, MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET);
     const shortcode = String(MPESA_SHORTCODE);
     const timestamp = darajaTimestamp();
@@ -191,11 +206,6 @@ module.exports = async (req, res) => {
     }).eq("id", payment.id);
     if (updateError) throw updateError;
 
-    const { error: bookingPaymentError } = await supabase.from("bookings").update({
-      payment_status: "pending",
-      updated_at: new Date().toISOString()
-    }).eq("id", booking.id);
-    if (bookingPaymentError) throw bookingPaymentError;
 
     return json(res, 200, {
       message: "Payment prompt sent. Check your phone and enter your M-Pesa PIN to complete the payment.",
