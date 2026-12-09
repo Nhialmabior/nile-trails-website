@@ -33,9 +33,32 @@ alter table public.booking_payments enable row level security;
 
 -- No anon/authenticated policies or grants: only server-side service-role
 -- endpoints may read or update payment transaction records.
-revoke all on table public.booking_payments from anon, authenticated;
+revoke all on table public.booking_payments from public, anon, authenticated;
 grant all on table public.booking_payments to service_role;
 
 -- Prevent browser/admin sessions from editing booking payment state.
 -- The existing bookings trigger already protects payment_status,
 -- payment_reference, ticket_code and financial fields.
+
+
+-- Do not let an administrator cancel a booking while a payment is pending
+-- or after it has been paid. Resolve the payment first.
+create or replace function public.prevent_paid_booking_cancellation()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.booking_status = 'cancelled'
+     and old.booking_status is distinct from new.booking_status
+     and old.payment_status in ('pending','paid') then
+    raise exception 'A booking with a pending or completed payment cannot be cancelled until the payment is reconciled.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists bookings_paid_cancellation_guard on public.bookings;
+create trigger bookings_paid_cancellation_guard
+  before update of booking_status on public.bookings
+  for each row execute function public.prevent_paid_booking_cancellation();
