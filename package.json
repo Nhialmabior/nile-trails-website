@@ -4,6 +4,8 @@
   "private": true,
   "description": "Nile Trails Co. website and event booking foundation",
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1"
+    "@supabase/supabase-js": "^2.49.1",
+    "@upstash/ratelimit": "^2.0.7",
+    "@upstash/redis": "^1.35.3"
   }
 }

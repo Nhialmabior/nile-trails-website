@@ -18,7 +18,16 @@ In the Vercel project settings, add these variables for Preview and Production:
 
 Redeploy after adding or changing environment variables.
 
-## 3. Create the first administrator
+## 3. Configure event-poster storage
+
+1. Open **SQL Editor** in the same Supabase project.
+2. Run the complete contents of `event-posters-storage.sql` from this folder.
+3. Confirm that the `event-posters` bucket exists and is public for poster viewing.
+4. The script restricts uploads, updates, and deletes to authenticated users listed in `admin_users`. Do not add broad write policies for `anon` or all authenticated users.
+
+If the bucket and policies were already configured, review them rather than rerunning changes unnecessarily.
+
+## 4. Create the first administrator
 
 1. In Supabase, open **Authentication → Users** and create the administrator account with the agreed team email.
 2. Copy that user's UUID.
@@ -31,7 +40,7 @@ values ('PASTE-AUTH-USER-UUID-HERE');
 
 Only users listed in `admin_users` can manage events or view customer booking records.
 
-## 4. Booking workflow
+## 5. Booking workflow
 
 - Public event listings show only published events.
 - Add the event poster image URL and, when available, an official HTTPS ticket checkout link in the team dashboard.
@@ -41,6 +50,6 @@ Only users listed in `admin_users` can manage events or view customer booking re
 - The team must review availability and contact the customer.
 - No booking is represented as paid, and no admission ticket is issued, until a payment provider and ticket validation workflow are configured.
 
-## 5. M-Pesa later
+## 6. M-Pesa later
 
 Daraja credentials will be added as Vercel server-side environment variables only after the Safaricom developer account is ready. Payment callbacks must be verified before marking a booking as paid or issuing a ticket.

@@ -1,7 +1,23 @@
 const { createClient } = require("@supabase/supabase-js");
-const { randomBytes } = require("crypto");
+const { randomBytes, createHash } = require("crypto");
+const { isIP } = require("net");
+const { Redis } = require("@upstash/redis");
+const { Ratelimit } = require("@upstash/ratelimit");
 
 const clean = (value, max) => String(value || "").trim().slice(0, max);
+
+const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const redisToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+
+const bookingRateLimiter = redisUrl && redisToken
+  ? new Ratelimit({
+      redis: new Redis({ url: redisUrl, token: redisToken }),
+      limiter: Ratelimit.slidingWindow(30, "10 m"),
+      prefix: "nile-trails:booking-api",
+      timeout: 1500,
+      analytics: false
+    })
+  : null;
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -10,13 +26,54 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: "Method not allowed." });
   }
 
+  // Vercel overwrites these client-IP headers at its edge. Do not trust
+  // arbitrary client-supplied headers such as X-Client-IP.
+  const rawClientIp = req.headers["x-real-ip"];
+  const clientIp = Array.isArray(rawClientIp) ? rawClientIp[0] : String(rawClientIp || "").trim();
+
+  // Never put unidentified clients into one shared rate-limit bucket.
+  if (!clientIp || !isIP(clientIp)) {
+    console.error("Booking rate limiter could not identify a valid client IP.");
+    return res.status(503).json({ error: "Online booking is temporarily unavailable. Please try again later." });
+  }
+
+  if (!bookingRateLimiter) {
+    console.error("Booking rate limiter is not configured.");
+    return res.status(503).json({ error: "Online booking is temporarily unavailable. Please try again later." });
+  }
+
+  try {
+    const identifier = createHash("sha256").update(clientIp).digest("hex");
+    const rate = await bookingRateLimiter.limit(identifier);
+    const resetAt = Number(rate.reset) || Date.now();
+    const retryAfter = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
+
+    res.setHeader("RateLimit-Limit", String(rate.limit));
+    res.setHeader("RateLimit-Remaining", String(rate.remaining));
+    res.setHeader("RateLimit-Reset", String(Math.ceil(resetAt / 1000)));
+
+    if (!rate.success) {
+      res.setHeader("Retry-After", String(retryAfter));
+      return res.status(429).json({
+        error: "Too many booking attempts from this network. Please wait a little before trying again."
+      });
+    }
+  } catch (error) {
+    // Fail closed: do not bypass protection if Redis is unavailable.
+    console.error("Booking rate-limit check failed:", error.message);
+    return res.status(503).json({ error: "Online booking is temporarily unavailable. Please try again later." });
+  }
+
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return res.status(503).json({ error: "Online booking is not configured yet. Please contact Nile Trails Co. directly." });
   }
 
   const body = req.body || {};
-  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 12000) return res.status(413).json({ error: "The booking request is too large." });
+  if (Buffer.byteLength(JSON.stringify(body) || "", "utf8") > 12000) return res.status(413).json({ error: "The booking request is too large." });
+  if (typeof body !== "object" || Array.isArray(body)) {
+    return res.status(400).json({ error: "Please submit a valid booking request." });
+  }
   const eventId = clean(body.eventId, 64);
   const idempotencyKey = clean(body.idempotencyKey, 36);
   const customerName = clean(body.customerName, 100);
@@ -26,7 +83,7 @@ module.exports = async (req, res) => {
   const notes = clean(body.notes, 500);
   const contactConsent = body.contactConsent === true;
 
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey) || customerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey) || customerName.length < 2 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) === false) {
     return res.status(400).json({ error: "Please provide a valid event, full name and email address." });
   }
   if (!/^\+?\d{9,15}$/.test(phone)) {
