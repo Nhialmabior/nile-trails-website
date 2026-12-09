@@ -57,8 +57,17 @@ module.exports = async (req, res) => {
       .maybeSingle();
     if (error) throw error;
     if (!payment) {
-      console.warn("M-Pesa callback did not match a stored checkout request.");
-      return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received." });
+      // Daraja can respond before the initiation request has persisted its
+      // CheckoutRequestID. Save the callback privately so reconciliation can
+      // match it after the initiation record is committed.
+      const { error: inboxError } = await supabase.from("mpesa_callback_inbox").upsert({
+        checkout_request_id: checkoutId,
+        merchant_request_id: merchantId,
+        callback_payload: req.body
+      }, { onConflict: "checkout_request_id", ignoreDuplicates: true });
+      if (inboxError) throw inboxError;
+      console.warn("M-Pesa callback was saved to the private inbox pending checkout matching.");
+      return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback safely received." });
     }
     if (payment.status === "paid") return res.status(200).json({ ResultCode: 0, ResultDesc: "Already processed." });
 
