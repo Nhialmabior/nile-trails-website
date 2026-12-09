@@ -14,39 +14,40 @@ let warningTimer = null;
 let adminSessionActive = false;
 const activityEvents = ["pointerdown","pointermove","keydown","scroll","touchstart","click"];
 
+function hideInactivityWarning() {
+  const warning = $("admin-inactivity-warning");
+  if (warning) warning.hidden = true;
+}
 function clearInactivityTimers() {
   clearTimeout(inactivityTimer);
   clearTimeout(warningTimer);
   inactivityTimer = null;
   warningTimer = null;
+  hideInactivityWarning();
 }
 function stopInactivityMonitor() {
   adminSessionActive = false;
   clearInactivityTimers();
   activityEvents.forEach(type => document.removeEventListener(type, registerAdminActivity));
 }
+function showInactivityWarning() {
+  if (!adminSessionActive) return;
+  let warning = $("admin-inactivity-warning");
+  if (!warning) {
+    warning = document.createElement("div");
+    warning.id = "admin-inactivity-warning";
+    warning.setAttribute("role","status");
+    warning.style.cssText = "position:fixed;z-index:9999;right:20px;bottom:20px;max-width:min(420px,calc(100vw - 40px));padding:18px 20px;background:#18382f;color:#fff;border:1px solid #c9a34a;border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.2);font:14px/1.5 Arial,sans-serif";
+    warning.innerHTML = '<strong style="display:block;margin-bottom:5px">Session expiring soon</strong><span style="display:block;margin-bottom:12px">You have been inactive for 28 minutes. You will be signed out in 2 minutes.</span><button type="button" id="admin-stay-signed-in" style="background:#c9a34a;color:#18382f;border:0;border-radius:4px;padding:9px 14px;font-weight:700;cursor:pointer">Stay signed in</button>';
+    document.body.appendChild(warning);
+    $("admin-stay-signed-in").addEventListener("click", registerAdminActivity);
+  }
+  warning.hidden = false;
+}
 function registerAdminActivity() {
   if (!adminSessionActive) return;
   clearInactivityTimers();
-  warningTimer = setTimeout(() => {
-    if (!adminSessionActive) return;
-    const continueSession = window.confirm("You have been inactive for 28 minutes. Your admin session will expire in 2 minutes. Select OK to stay signed in.");
-    if (continueSession) {
-      scheduleAdminTimeout();
-    } else {
-      expireAdminSession();
-    }
-  }, SESSION_WARNING_MS);
-  inactivityTimer = setTimeout(expireAdminSession, INACTIVITY_LIMIT_MS);
-}
-function scheduleAdminTimeout() {
-  clearInactivityTimers();
-  warningTimer = setTimeout(() => {
-    if (!adminSessionActive) return;
-    const continueSession = window.confirm("Your admin session is about to expire due to inactivity. Select OK to remain signed in.");
-    if (continueSession) scheduleAdminTimeout();
-    else expireAdminSession();
-  }, SESSION_WARNING_MS);
+  warningTimer = setTimeout(showInactivityWarning, SESSION_WARNING_MS);
   inactivityTimer = setTimeout(expireAdminSession, INACTIVITY_LIMIT_MS);
 }
 async function expireAdminSession() {
