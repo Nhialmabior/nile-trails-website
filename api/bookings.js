@@ -89,7 +89,11 @@ module.exports = async (req, res) => {
       if (duplicate) return res.status(200).json({ message: "Your booking request has already been received.", booking: duplicate });
     }
     if (error) {
-      if (String(error.message || "").includes("not enough places")) return res.status(409).json({ error: "There are not enough places currently available for this request. Please reduce the number of places or contact the team." });
+      if (String(error.message || "").toLowerCase().includes("not enough places")) {
+        const { data: retryDuplicate } = await supabase.from("bookings").select("reference,quantity,total_kes,booking_status,payment_status,created_at").eq("idempotency_key", idempotencyKey).maybeSingle();
+        if (retryDuplicate) return res.status(200).json({ message: "Your booking request has already been received.", booking: retryDuplicate });
+        return res.status(409).json({ error: "There are not enough places currently available for this request. Please reduce the number of places or contact the team." });
+      }
       throw error;
     }
     return res.status(201).json({
