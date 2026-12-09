@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const submit = document.getElementById("booking-submit");
   const quantity = document.getElementById("quantity");
   let selectedEvent = null;
+  const idempotencyKey = crypto.randomUUID();
 
   const money = value => new Intl.NumberFormat("en-KE", {
     style: "currency", currency: "KES", maximumFractionDigits: 0
@@ -47,6 +48,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const data = new FormData(form);
     const request = {
       eventId: selectedEvent.id,
+      idempotencyKey,
       customerName: data.get("customerName"),
       email: data.get("email"),
       phone: data.get("phone"),
