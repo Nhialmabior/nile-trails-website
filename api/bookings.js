@@ -16,6 +16,7 @@ module.exports = async (req, res) => {
   }
 
   const body = req.body || {};
+  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 12000) return res.status(413).json({ error: "The booking request is too large." });
   const eventId = clean(body.eventId, 64);
   const customerName = clean(body.customerName, 100);
   const email = clean(body.email, 160).toLowerCase();
@@ -51,9 +52,15 @@ module.exports = async (req, res) => {
     if (eventError || !event) {
       return res.status(404).json({ error: "This event is not available for booking." });
     }
-    if (event.event_date < new Date().toISOString().slice(0, 10)) {
+    const todayNairobi = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    if (event.event_date < todayNairobi) {
       return res.status(400).json({ error: "Bookings for this event have closed." });
     }
+
+    const { data: existingRequests, error: capacityError } = await supabase.from("bookings").select("quantity").eq("event_id", event.id).in("booking_status", ["pending_review", "approved"]);
+    if (capacityError) throw capacityError;
+    const placesRequested = (existingRequests || []).reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+    if (placesRequested + quantity > Number(event.capacity)) return res.status(409).json({ error: "There are not enough places currently available for this request. Please reduce the number of places or contact the team." });
 
     const reference = "NT-" + randomBytes(4).toString("hex").toUpperCase();
     const total = Number(event.price_kes) * quantity;
