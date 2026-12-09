@@ -258,3 +258,59 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/* Premium editorial experiences page */
+.experiences-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.92fr);min-height:590px;background:var(--forest);color:#fff;overflow:hidden}
+.experiences-hero-copy{align-self:center;padding:88px clamp(28px,7.5vw,112px);max-width:760px}
+.experiences-hero-copy h1{margin:0 0 24px;font:500 clamp(52px,6vw,82px)/1.04 'Playfair Display',serif;letter-spacing:-.025em}
+.experiences-hero-copy h1 em,.experience-intro-copy h2 em,.experiences-section-heading h2 em,.experiences-film-copy h2 em,.experiences-closing h2 em{color:var(--gold);font-style:italic}
+.experiences-hero-copy>p:not(.eyebrow){max-width:480px;color:#dbe3dc;font-size:15px;line-height:1.85}
+.experiences-hero-actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:30px}
+.experiences-text-link{color:#f3ead8;font-size:11px;font-weight:700;letter-spacing:.04em;border-bottom:1px solid rgba(243,234,216,.55);padding-bottom:6px}
+.experiences-hero-visual{position:relative;min-height:500px;background:#213d32}
+.experiences-hero-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,26,20,.65),transparent 48%),linear-gradient(90deg,rgba(16,40,32,.12),transparent 30%);pointer-events:none}
+.experiences-hero-visual>img{width:100%;height:100%;min-height:590px;object-fit:cover;object-position:center}
+.experiences-image-caption{position:absolute;z-index:1;left:34px;right:28px;bottom:34px;display:grid;gap:7px;color:white}
+.experiences-image-caption span,.experiences-film-caption span{font-size:9px;font-weight:700;letter-spacing:.19em;color:#ead29f}
+.experiences-image-caption b{font:500 27px 'Playfair Display',serif}
+.experience-intro-premium{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(38px,7vw,100px);padding-top:110px;padding-bottom:110px}
+.experience-intro-image{position:relative;min-height:440px;background:#e6e4db}
+.experience-intro-image:before{content:"";position:absolute;z-index:0;left:-14px;bottom:-14px;width:55%;height:55%;border-left:1px solid var(--gold);border-bottom:1px solid var(--gold)}
+.experience-intro-image img{position:relative;z-index:1;width:100%;height:440px;object-fit:cover}
+.experience-intro-copy{max-width:520px}
+.experience-intro-copy h2,.experiences-section-heading h2,.experiences-film-copy h2{margin:0 0 22px;font:500 clamp(38px,4.2vw,56px)/1.12 'Playfair Display',serif;color:var(--forest)}
+.experience-intro-copy .lead{font-size:17px;line-height:1.8}
+.experience-intro-copy>p:not(.eyebrow):not(.lead){color:var(--muted);font-size:13px;line-height:1.85;margin:18px 0 24px}
+.experiences-types-section{background:#f0eee7}
+.experiences-types-section .section-wrap{padding-top:100px;padding-bottom:108px}
+.experiences-section-heading{align-items:end;margin-bottom:42px}
+.experiences-section-heading>p{max-width:390px;font-size:13px;line-height:1.8;margin:0 0 8px}
+.experience-type-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.experience-type-card{min-width:0;background:#fbfaf6;border:1px solid rgba(24,56,47,.08);transition:transform .25s ease,box-shadow .25s ease}
+.experience-type-card:hover{transform:translateY(-5px);box-shadow:0 16px 36px rgba(24,56,47,.09)}
+.experience-type-image{height:245px;position:relative;overflow:hidden;background:#dfe4dc}
+.experience-type-image:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(8,22,17,.48))}
+.experience-type-image img{width:100%;height:100%;object-fit:cover;transition:transform .55s ease}
+.experience-type-card:hover .experience-type-image img{transform:scale(1.045)}
+.experience-type-image span{position:absolute;z-index:1;left:17px;bottom:15px;color:white;font-size:9px;font-weight:700;letter-spacing:.16em}
+.experience-type-content{padding:23px 21px 25px}
+.experience-type-content h3{margin:0 0 10px;color:var(--forest);font:500 23px/1.2 'Playfair Display',serif}
+.experience-type-content p{min-height:76px;margin:0 0 17px;color:var(--muted);font-size:12px;line-height:1.75}
+.experience-type-content .text-link{font-size:10px;margin-top:0}
+.experiences-film-section{background:#fff}
+.experiences-film-layout{display:grid;grid-template-columns:.72fr 1.28fr;gap:clamp(36px,7vw,100px);align-items:center;padding-top:105px;padding-bottom:105px}
+.experiences-film-copy{max-width:390px}
+.experiences-film-copy>p:not(.eyebrow){color:var(--muted);font-size:13px;line-height:1.85;margin:0 0 22px}
+.experiences-film-frame{position:relative;background:#102820;box-shadow:0 22px 55px rgba(16,40,32,.14)}
+.experiences-film-frame video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#101b16}
+.experiences-film-caption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 19px;background:#102820}
+.experiences-film-caption b{color:#fff;font:500 18px 'Playfair Display',serif}
+.experiences-closing{display:grid;place-items:center;text-align:center;padding:92px 24px;background:var(--deep);color:#fff}
+.experiences-closing>div{max-width:600px}
+.experiences-closing h2{margin:0 0 16px;font:500 clamp(42px,5vw,62px)/1.1 'Playfair Display',serif}
+.experiences-closing>div>p:not(.eyebrow){color:#d2dbd3;font-size:13px;margin:0 auto 24px}
+.experiences-closing .btn{margin-top:4px}
+@media(max-width:1050px){.experiences-hero{grid-template-columns:1fr .82fr;min-height:530px}.experiences-hero-visual,.experiences-hero-visual>img{min-height:530px}.experience-type-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.experience-type-image{height:270px}.experience-type-content p{min-height:0}}
+@media(max-width:700px){.experiences-hero{grid-template-columns:1fr}.experiences-hero-copy{padding:72px 25px 52px}.experiences-hero-copy h1{font-size:clamp(48px,13vw,66px)}.experiences-hero-visual,.experiences-hero-visual>img{min-height:340px;height:340px}.experiences-image-caption{left:23px;bottom:22px}.experience-intro-premium{grid-template-columns:1fr;gap:36px;padding-top:70px;padding-bottom:75px}.experience-intro-image,.experience-intro-image img{min-height:300px;height:300px}.experience-intro-image{margin-right:12px}.experiences-types-section .section-wrap{padding-top:72px;padding-bottom:76px}.experiences-section-heading{gap:12px;margin-bottom:28px}.experience-type-grid{gap:14px}.experience-type-image{height:205px}.experience-type-content{padding:18px 16px 20px}.experience-type-content h3{font-size:20px}.experiences-film-layout{grid-template-columns:1fr;gap:28px;padding-top:72px;padding-bottom:76px}.experiences-film-copy{max-width:520px}.experiences-closing{padding:76px 22px}}
+@media(max-width:460px){.experience-type-grid{grid-template-columns:1fr}.experience-type-image{height:230px}.experience-type-content{padding:20px}.experiences-hero-actions{align-items:flex-start;flex-direction:column;gap:17px}.experiences-film-caption{align-items:flex-start;flex-direction:column;gap:5px}}
+@media(prefers-reduced-motion:reduce){.experience-type-card,.experience-type-image img{transition:none}.experience-type-card:hover,.experience-type-card:hover .experience-type-image img{transform:none}}
