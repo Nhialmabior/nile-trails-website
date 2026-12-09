@@ -197,12 +197,44 @@ async function loadEvents() {
   target.querySelectorAll("[data-publish]").forEach(button => button.addEventListener("click",()=>togglePublish(button.dataset.publish,button.dataset.value==="true")));
 }
 
+let selectedPosterPreviewUrl = null;
+const POSTER_BUCKET = "event-posters";
+const MAX_POSTER_BYTES = 8 * 1024 * 1024;
+const allowedPosterTypes = ["image/jpeg","image/png","image/webp"];
+function clearPosterPreview() { if (selectedPosterPreviewUrl) URL.revokeObjectURL(selectedPosterPreviewUrl); selectedPosterPreviewUrl = null; }
+function showPosterPreview(file, existingUrl = "") {
+  const preview=$("event-poster-preview"), image=$("event-poster-preview-image"), label=$("event-poster-preview-label");
+  clearPosterPreview();
+  const source=file ? (selectedPosterPreviewUrl=URL.createObjectURL(file)) : existingUrl;
+  if (!source) { preview.hidden=true; image.removeAttribute("src"); return; }
+  image.src=source; label.textContent=file ? file.name : "Current event poster"; preview.hidden=false;
+}
+$("event-poster-file").addEventListener("change",()=>{
+  const file=$("event-poster-file").files?.[0];
+  if(!file){showPosterPreview(null,$("event-image-url").value||"");return;}
+  if(!allowedPosterTypes.includes(file.type)){ $("event-message").textContent="Choose a JPG, PNG or WebP image."; $("event-poster-file").value=""; return; }
+  if(file.size>MAX_POSTER_BYTES){ $("event-message").textContent="The poster is too large. Maximum file size is 8 MB."; $("event-poster-file").value=""; return; }
+  $("event-message").textContent=""; showPosterPreview(file);
+});
+async function uploadEventPoster(file,slug){
+  if(!allowedPosterTypes.includes(file.type)) throw new Error("Choose a JPG, PNG or WebP image.");
+  if(file.size>MAX_POSTER_BYTES) throw new Error("The poster is too large. Maximum file size is 8 MB.");
+  const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+  const safeSlug=slug.toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"")||"event";
+  const unique=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+  const path=`events/${safeSlug}-${unique}.${extension}`;
+  const {error}=await supabase.storage.from(POSTER_BUCKET).upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:false});
+  if(error) throw new Error("Poster upload failed: "+error.message);
+  const {data}=supabase.storage.from(POSTER_BUCKET).getPublicUrl(path);
+  if(!data?.publicUrl) throw new Error("The poster uploaded, but its public image address could not be generated.");
+  return data.publicUrl;
+}
 function editEvent(event) {
   if (!event) return;
   $("event-id").value=event.id; $("event-title").value=event.title; $("event-slug").value=event.slug;
   $("event-destination").value=event.destination; $("event-date").value=event.event_date;
   $("event-time").value=event.start_time||""; $("event-description").value=event.description;
-  $("event-image").value=event.image_url||""; $("event-ticket-url").value=event.ticket_url||""; $("event-price").value=event.price_kes;
+  $("event-image-url").value=event.image_url||""; $("event-poster-file").value=""; showPosterPreview(null,event.image_url||""); $("event-ticket-url").value=event.ticket_url||""; $("event-price").value=event.price_kes;
   $("event-capacity").value=event.capacity; $("event-published").checked=event.published;
   $("event-form-heading").textContent="Edit event";
   $("event-form").scrollIntoView({behavior:"smooth",block:"start"});
@@ -219,23 +251,29 @@ $("event-title").addEventListener("input", () => {
 
 $("event-form").addEventListener("submit", async event => {
   event.preventDefault();
-  $("event-message").textContent="Saving event…";
   const id=$("event-id").value;
+  const posterFile=$("event-poster-file").files?.[0] || null;
+  if(!id&&!posterFile){$("event-message").textContent="Please upload an event poster before creating the event.";return;}
   const payload={
     title:$("event-title").value.trim(),slug:$("event-slug").value.trim().toLowerCase(),
     destination:$("event-destination").value.trim(),event_date:$("event-date").value,
     start_time:$("event-time").value||null,description:$("event-description").value.trim(),
-    image_url:$("event-image").value.trim()||null,ticket_url:$("event-ticket-url").value.trim()||null,price_kes:Number($("event-price").value),
-    capacity:Number($("event-capacity").value),published:$("event-published").checked,
-    updated_at:new Date().toISOString()
+    image_url:$("event-image-url").value.trim()||null,ticket_url:$("event-ticket-url").value.trim()||null,
+    price_kes:Number($("event-price").value),capacity:Number($("event-capacity").value),
+    published:$("event-published").checked,updated_at:new Date().toISOString()
   };
-  const result=id ? await supabase.from("events").update(payload).eq("id",id) : await supabase.from("events").insert(payload);
-  if(result.error){$("event-message").textContent=result.error.message;return;}
+  try {
+    if(posterFile){$("event-message").textContent="Uploading poster…";payload.image_url=await uploadEventPoster(posterFile,payload.slug);}
+    $("event-message").textContent="Saving event…";
+    const result=id?await supabase.from("events").update(payload).eq("id",id):await supabase.from("events").insert(payload);
+    if(result.error) throw result.error;
+  } catch(error){$("event-message").textContent=error.message||"Could not save the event.";return;}
   $("event-message").textContent="Event saved successfully.";
   resetEventForm(); await loadEvents();
 });
 function resetEventForm(){
-  $("event-form").reset(); $("event-id").value=""; $("event-price").value=0; $("event-capacity").value=30;
+  clearPosterPreview(); $("event-form").reset(); $("event-id").value=""; $("event-image-url").value="";
+  $("event-poster-preview").hidden=true; $("event-price").value=0; $("event-capacity").value=30;
   $("event-form-heading").textContent="Add an event"; $("event-message").textContent="";
 }
 $("event-reset").addEventListener("click",resetEventForm);
