@@ -9,7 +9,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   const submit = document.getElementById("booking-submit");
   const quantity = document.getElementById("quantity");
   let selectedEvent = null;
-  const idempotencyKey = crypto.randomUUID();
+
+  // Keep one request key per event in this tab. A refresh or retry after a
+  // lost response reuses the key; a confirmed success clears it.
+  const idempotencyStorageKey = eventId
+    ? "nile-trails:booking-idempotency:" + eventId
+    : null;
+  let idempotencyKey;
+  try {
+    idempotencyKey = idempotencyStorageKey
+      ? sessionStorage.getItem(idempotencyStorageKey)
+      : null;
+    if (!idempotencyKey) {
+      idempotencyKey = crypto.randomUUID();
+      if (idempotencyStorageKey) {
+        sessionStorage.setItem(idempotencyStorageKey, idempotencyKey);
+      }
+    }
+  } catch {
+    // Continue with an in-memory key if browser storage is unavailable.
+    idempotencyKey = crypto.randomUUID();
+  }
 
   const money = value => new Intl.NumberFormat("en-KE", {
     style: "currency", currency: "KES", maximumFractionDigits: 0
@@ -64,6 +84,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Your request could not be sent.");
+
+      // The server confirmed receipt. Clear the key so a later intentional
+      // booking for this event can create a fresh request.
+      try {
+        if (idempotencyStorageKey &&
+            sessionStorage.getItem(idempotencyStorageKey) === idempotencyKey) {
+          sessionStorage.removeItem(idempotencyStorageKey);
+        }
+      } catch {
+        // Storage cleanup is best-effort; the confirmed booking remains valid.
+      }
+
       const success = document.createElement("div");
       success.className = "booking-success";
 
