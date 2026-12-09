@@ -40,7 +40,14 @@ document.addEventListener("DOMContentLoaded", () => {
     payButton.textContent = "Pay with M-Pesa ↗";
     payButton.disabled = false;
     paymentMessage.textContent = "";
-    if (booking.booking_status === "approved" &&
+    if (booking.booking_status === "approved" && Number(booking.total_kes) === 0) {
+      panel.hidden = false;
+      title.textContent = "Your booking is approved";
+      details.textContent = "This is a complimentary booking. No payment is required. Event: " + eventName + ".";
+      phone.hidden = true;
+      payButton.hidden = true;
+      paymentMessage.textContent = "Your place is confirmed without an M-Pesa payment.";
+    } else if (booking.booking_status === "approved" &&
         ["not_started", "failed"].includes(booking.payment_status)) {
       panel.hidden = false;
       title.textContent = "Your booking is approved";
