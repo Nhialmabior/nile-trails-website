@@ -37,5 +37,58 @@ document.addEventListener("DOMContentLoaded",()=>{
       link.addEventListener("pointerdown",()=>warmPage(link),{passive:true});
     });
   }
+
+  // Load cinematic videos only near the viewport. Pause them when they leave it.
+  const filmVideos=[...document.querySelectorAll(".ambient-film-video")];
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const saveData=!!(navigator.connection&&navigator.connection.saveData);
+  filmVideos.forEach(video=>{
+    const frame=video.closest(".home-film-section,.experiences-film-frame")||video.parentElement;
+    const toggle=frame.querySelector("[data-video-toggle]");
+    const updateToggle=()=>{
+      if(!toggle)return;
+      const playing=!video.paused&&!video.ended;
+      toggle.textContent=playing?"Pause video":"Play video";
+      toggle.setAttribute("aria-label",playing?"Pause video":"Play video");
+      toggle.setAttribute("aria-pressed",String(playing));
+    };
+    const loadVideo=()=>{
+      if(video.dataset.loaded)return;
+      const source=video.dataset.videoSrc;
+      if(!source)return;
+      video.src=source;
+      video.dataset.loaded="true";
+      video.load();
+    };
+    const playVideo=()=>{
+      if(reducedMotion||saveData)return;
+      loadVideo();
+      const attempt=video.play();
+      if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>updateToggle());
+    };
+    video.addEventListener("play",updateToggle);
+    video.addEventListener("pause",updateToggle);
+    if(toggle)toggle.addEventListener("click",()=>{
+      if(video.paused){
+        loadVideo();
+        const attempt=video.play();
+        if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>updateToggle());
+      }else video.pause();
+    });
+    if("IntersectionObserver"in window){
+      const observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(entry.isIntersecting&&entry.intersectionRatio>=0.25)playVideo();
+          else video.pause();
+        });
+      },{threshold:[0,0.25,0.6]});
+      observer.observe(frame);
+    }else if(!reducedMotion&&!saveData){
+      playVideo();
+    }
+    if(reducedMotion||saveData){
+      if(toggle)toggle.textContent="Play video";
+    }
+  });
   document.querySelectorAll("[data-year]").forEach(el=>el.textContent=new Date().getFullYear());
 });
