@@ -5,6 +5,9 @@ const loginBox = $("admin-login");
 const panel = $("admin-panel");
 let supabase;
 let bookingRows = [];
+let bookingOffset = 0;
+const BOOKING_PAGE_SIZE = 200;
+let bookingHasMore = false;
 
 // Admin inactivity policy: sign out after 30 minutes without user activity.
 const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
@@ -333,20 +336,36 @@ function resetEventForm(){
 $("event-reset").addEventListener("click",resetEventForm);
 $("refresh-events").addEventListener("click",loadEvents);
 
-async function loadBookings() {
+async function loadBookings(loadOlder = false) {
   const target=$("admin-bookings-list");
-  target.textContent="Loading booking requests…";
+  if (!loadOlder) {
+    bookingOffset = 0;
+    bookingRows = [];
+    target.textContent="Loading booking requests…";
+  }
+  const from = bookingOffset;
+  const to = from + BOOKING_PAGE_SIZE - 1;
   let result;
   try {
     result = await withTimeout(
-      supabase.from("bookings").select("id,reference,customer_name,email,phone,quantity,total_kes,customer_notes,booking_status,payment_status,created_at,events(title,event_date)").order("created_at",{ascending:false}).limit(200),
+      supabase.from("bookings").select("id,reference,customer_name,email,phone,quantity,total_kes,customer_notes,booking_status,payment_status,created_at,events(title,event_date)").order("created_at",{ascending:false}).range(from,to),
       15000,
       "Loading bookings timed out. Check your connection and use Refresh to try again."
     );
-  } catch(error) { target.textContent=error.message||"Could not load bookings. Please try again."; return; }
+  } catch(error) {
+    target.textContent=error.message||"Could not load bookings. Please try again.";
+    return;
+  }
   const {data,error}=result;
   if(error){target.textContent="Could not load bookings: "+error.message;return;}
-  bookingRows=data||[];
+  const page=data||[];
+  bookingRows = loadOlder ? bookingRows.concat(page) : page;
+  bookingOffset = bookingRows.length;
+  bookingHasMore = page.length === BOOKING_PAGE_SIZE;
+  $("load-older-bookings").hidden = !bookingHasMore;
+  $("booking-page-status").textContent = bookingRows.length
+    ? "Showing the latest "+bookingRows.length+" booking requests. Use Load older bookings to continue."
+    : "No booking requests have been received yet.";
   $("stat-pending").textContent=bookingRows.filter(row=>row.booking_status==="pending_review").length;
   $("stat-approved").textContent=bookingRows.filter(row=>row.booking_status==="approved").reduce((sum,row)=>sum+Number(row.quantity||0),0);
   renderBookings();
@@ -384,5 +403,6 @@ async function updateBookingStatus(id,status){
 }
 $("booking-search").addEventListener("input",renderBookings);
 $("booking-filter").addEventListener("change",renderBookings);
-$("refresh-bookings").addEventListener("click",loadBookings);
+$("refresh-bookings").addEventListener("click",()=>loadBookings());
+$("load-older-bookings").addEventListener("click",()=>loadBookings(true));
 init();
