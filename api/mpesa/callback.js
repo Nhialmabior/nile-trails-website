@@ -40,9 +40,10 @@ module.exports = async (req, res) => {
     const callback = req.body?.Body?.stkCallback;
     const checkoutId = clean(callback?.CheckoutRequestID, 120);
     const merchantId = clean(callback?.MerchantRequestID, 120);
-    const resultCode = Number(callback?.ResultCode);
+    const rawResultCode = callback?.ResultCode;
+    const resultCode = Number(rawResultCode);
     const resultDescription = clean(callback?.ResultDesc, 500);
-    if (!checkoutId || !merchantId || !Number.isInteger(resultCode)) {
+    if (!checkoutId || !merchantId || rawResultCode === undefined || rawResultCode === null || !Number.isInteger(resultCode)) {
       return res.status(400).json({ ResultCode: 1, ResultDesc: "Invalid callback payload." });
     }
 
@@ -125,7 +126,7 @@ module.exports = async (req, res) => {
         })
       });
       const queryResult = await queryResponse.json().catch(() => ({}));
-      if (!queryResponse.ok || String(queryResult.ResponseCode) !== "0" || Number(queryResult.ResultCode) !== 0 || String(queryResult.CheckoutRequestID || "") !== checkoutId || String(queryResult.MerchantRequestID || "") !== payment.merchant_request_id) {
+      if (!queryResponse.ok || String(queryResult.ResponseCode) !== "0" || queryResult.ResultCode === undefined || queryResult.ResultCode === null || !Number.isInteger(Number(queryResult.ResultCode)) || Number(queryResult.ResultCode) !== 0 || String(queryResult.CheckoutRequestID || "") !== checkoutId || String(queryResult.MerchantRequestID || "") !== payment.merchant_request_id) {
         console.warn("Daraja STK Query did not independently confirm successful payment; payment remains pending.");
         return res.status(200).json({ ResultCode: 0, ResultDesc: "Payment is awaiting verification." });
       }
