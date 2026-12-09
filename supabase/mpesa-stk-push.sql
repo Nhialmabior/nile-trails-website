@@ -62,3 +62,18 @@ drop trigger if exists bookings_paid_cancellation_guard on public.bookings;
 create trigger bookings_paid_cancellation_guard
   before update of booking_status on public.bookings
   for each row execute function public.prevent_paid_booking_cancellation();
+
+
+-- Callback inbox closes the small race where Safaricom's callback arrives
+-- before the STK initiation response has been saved with its checkout ID.
+create table if not exists public.mpesa_callback_inbox (
+  checkout_request_id text primary key,
+  merchant_request_id text not null,
+  callback_payload jsonb not null,
+  received_at timestamptz not null default now(),
+  processed_at timestamptz
+);
+
+alter table public.mpesa_callback_inbox enable row level security;
+revoke all on table public.mpesa_callback_inbox from public, anon, authenticated;
+grant all on table public.mpesa_callback_inbox to service_role;
