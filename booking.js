@@ -51,7 +51,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       email: data.get("email"),
       phone: data.get("phone"),
       quantity: Number(data.get("quantity")),
-      notes: data.get("notes"),\n      contactConsent: data.get("contactConsent") === "on"
+      notes: data.get("notes"),
+      contactConsent: data.get("contactConsent") === "on"
     };
     try {
       const response = await fetch("/api/bookings", {
