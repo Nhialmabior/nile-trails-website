@@ -65,7 +65,17 @@ module.exports = async (req, res) => {
     if (!payment || !payment.checkout_request_id || !payment.merchant_request_id) {
       return res.status(409).json({ error: "There is no complete pending Daraja transaction to reconcile." });
     }
-    const callback = payment.callback_payload?.Body?.stkCallback;
+    let callbackPayload = payment.callback_payload;
+    if (!callbackPayload) {
+      const { data: inbox, error: inboxError } = await supabase.from("mpesa_callback_inbox")
+        .select("callback_payload,merchant_request_id")
+        .eq("checkout_request_id", payment.checkout_request_id)
+        .eq("merchant_request_id", payment.merchant_request_id)
+        .maybeSingle();
+      if (inboxError) throw inboxError;
+      callbackPayload = inbox?.callback_payload || null;
+    }
+    const callback = callbackPayload?.Body?.stkCallback;
     if (!callback) return res.status(409).json({ error: "No callback metadata has been received yet. Keep this payment pending and check again later." });
 
     const host = MPESA_ENVIRONMENT === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke";
