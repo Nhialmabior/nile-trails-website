@@ -62,7 +62,44 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Your request could not be sent.");
-      form.innerHTML = '<div class="booking-success"><p class="eyebrow">Request received</p><h2>Thank you for<br><em>getting outside.</em></h2><p>' + payload.message + '</p><p class="booking-reference">Booking reference: <strong>' + payload.booking.reference + '</strong></p><p>Places requested: ' + payload.booking.quantity + ' · Estimated total: ' + money(payload.booking.total_kes) + '</p><p class="booking-disclaimer">Status: Pending team review. This is not a paid ticket or admission pass.</p><a class="btn" href="events.html">Back to events</a></div>';
+      const success = document.createElement("div");
+      success.className = "booking-success";
+
+      const eyebrow = document.createElement("p");
+      eyebrow.className = "eyebrow";
+      eyebrow.textContent = "Request received";
+
+      const heading = document.createElement("h2");
+      heading.append("Thank you for");
+      heading.append(document.createElement("br"));
+      const headingEmphasis = document.createElement("em");
+      headingEmphasis.textContent = "getting outside.";
+      heading.append(headingEmphasis);
+
+      const confirmation = document.createElement("p");
+      confirmation.textContent = payload.message || "Your booking request has been received.";
+
+      const reference = document.createElement("p");
+      reference.className = "booking-reference";
+      reference.append("Booking reference: ");
+      const referenceValue = document.createElement("strong");
+      referenceValue.textContent = payload.booking.reference;
+      reference.append(referenceValue);
+
+      const summary = document.createElement("p");
+      summary.textContent = "Places requested: " + payload.booking.quantity + " · Estimated total: " + money(payload.booking.total_kes);
+
+      const disclaimer = document.createElement("p");
+      disclaimer.className = "booking-disclaimer";
+      disclaimer.textContent = "Status: Pending team review. This is not a paid ticket or admission pass.";
+
+      const backLink = document.createElement("a");
+      backLink.className = "btn";
+      backLink.href = "events.html";
+      backLink.textContent = "Back to events";
+
+      success.append(eyebrow, heading, confirmation, reference, summary, disclaimer, backLink);
+      form.replaceChildren(success);
     } catch (error) {
       message.textContent = error.message;
       submit.disabled = false;
