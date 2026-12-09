@@ -50,6 +50,50 @@ module.exports = async (req, res) => {
     const items = callback?.CallbackMetadata?.Item || [];
     const item = name => items.find(entry => entry.Name === name)?.Value;
     if (resultCode === 0) {
+      // Confirm a success callback against Daraja's STK Query endpoint before
+      // changing the booking to paid. A callback alone is not trusted.
+      const {
+        MPESA_ENVIRONMENT, MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET,
+        MPESA_SHORTCODE, MPESA_PASSKEY
+      } = process.env;
+      if (!MPESA_ENVIRONMENT || !MPESA_CONSUMER_KEY || !MPESA_CONSUMER_SECRET || !MPESA_SHORTCODE || !MPESA_PASSKEY) {
+        console.error("Daraja query configuration is missing; payment remains pending.");
+        return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received for verification." });
+      }
+      const host = MPESA_ENVIRONMENT === "production"
+        ? "https://api.safaricom.co.ke"
+        : "https://sandbox.safaricom.co.ke";
+      const auth = Buffer.from(MPESA_CONSUMER_KEY + ":" + MPESA_CONSUMER_SECRET).toString("base64");
+      const tokenResponse = await fetch(host + "/oauth/v1/generate?grant_type=client_credentials", {
+        headers: { Authorization: "Basic " + auth, Accept: "application/json" }
+      });
+      const tokenPayload = await tokenResponse.json().catch(() => ({}));
+      if (!tokenResponse.ok || !tokenPayload.access_token) {
+        console.error("Daraja token request failed during callback verification.");
+        return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received for verification." });
+      }
+      const shortcode = String(MPESA_SHORTCODE);
+      const timestamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+      const password = Buffer.from(shortcode + MPESA_PASSKEY + timestamp).toString("base64");
+      const queryResponse = await fetch(host + "/mpesa/stkpushquery/v1/query", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + tokenPayload.access_token,
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          BusinessShortCode: shortcode,
+          Password: password,
+          Timestamp: timestamp,
+          CheckoutRequestID: checkoutId
+        })
+      });
+      const queryResult = await queryResponse.json().catch(() => ({}));
+      if (!queryResponse.ok || String(queryResult.ResponseCode) !== "0" || Number(queryResult.ResultCode) !== 0) {
+        console.warn("Daraja STK Query did not independently confirm successful payment; payment remains pending.");
+        return res.status(200).json({ ResultCode: 0, ResultDesc: "Payment is awaiting verification." });
+      }
       const amount = Number(item("Amount"));
       const receipt = clean(item("MpesaReceiptNumber"), 32).toUpperCase();
       const callbackPhone = normalizePhone(item("PhoneNumber"));
