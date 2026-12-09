@@ -113,6 +113,7 @@ module.exports = async (req, res) => {
     if (!booking) return json(res, 404, { error: "We could not find a booking matching those details." });
     if (booking.booking_status !== "approved") return json(res, 409, { error: "Your booking must be approved by the Nile Trails team before payment." });
     if (booking.payment_status === "paid") return json(res, 409, { error: "This booking has already been paid." });
+    if (booking.payment_status === "pending") return json(res, 409, { error: "A payment attempt is already pending. Check the booking status or contact the team before requesting another prompt." });
     if (!Number.isInteger(Number(booking.total_kes)) || Number(booking.total_kes) < 1) {
       return json(res, 400, { error: "This booking does not have a payable amount. Please contact the team." });
     }
@@ -162,6 +163,7 @@ module.exports = async (req, res) => {
       throw bookingPendingError;
     }
 
+    let darajaRequestSubmitted = false;
     const { token, host } = await getAccessToken(MPESA_ENVIRONMENT, MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET);
     const shortcode = String(MPESA_SHORTCODE);
     const timestamp = darajaTimestamp();
@@ -183,6 +185,9 @@ module.exports = async (req, res) => {
       AccountReference: booking.reference,
       TransactionDesc: "NileTrails"
     };
+    // From this point onward, a network failure is ambiguous: Safaricom may
+    // have accepted the request even if this server never receives the reply.
+    darajaRequestSubmitted = true;
     const response = await fetch(host + "/mpesa/stkpush/v1/processrequest", {
       method: "POST",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
@@ -190,12 +195,25 @@ module.exports = async (req, res) => {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.ResponseCode !== "0" || !result.CheckoutRequestID || !result.MerchantRequestID) {
-      await supabase.from("booking_payments").update({
-        status: "failed",
-        result_description: clean(result.errorMessage || result.ResponseDescription || "Daraja did not accept the STK Push request.", 500),
-        updated_at: new Date().toISOString()
-      }).eq("id", payment.id);
-      return json(res, 502, { error: "Safaricom could not start the payment prompt. Please try again or contact the team." });
+      // Only a structured Daraja rejection is definitive. A timeout, HTTP
+      // error, or incomplete response may mean Safaricom accepted the prompt;
+      // keep the attempt active and prevent a duplicate charge.
+      const definitiveRejection = result.ResponseCode !== undefined &&
+        result.ResponseCode !== null && String(result.ResponseCode) !== "0" &&
+        !result.CheckoutRequestID;
+      if (definitiveRejection) {
+        const description = clean(result.errorMessage || result.ResponseDescription || "Daraja rejected the STK Push request.", 500);
+        const { error: paymentFailureError } = await supabase.from("booking_payments").update({
+          status: "failed", result_description: description, updated_at: new Date().toISOString()
+        }).eq("id", payment.id);
+        if (paymentFailureError) throw paymentFailureError;
+        const { error: bookingFailureError } = await supabase.from("bookings").update({
+          payment_status: "failed", updated_at: new Date().toISOString()
+        }).eq("id", booking.id).neq("payment_status", "paid");
+        if (bookingFailureError) throw bookingFailureError;
+        return json(res, 502, { error: "Safaricom rejected the payment request. You may check the booking status before trying again." });
+      }
+      return json(res, 502, { error: "Safaricom's response was inconclusive. Do not request another prompt; contact the team to verify the transaction." });
     }
 
     const { error: updateError } = await supabase.from("booking_payments").update({
@@ -213,6 +231,20 @@ module.exports = async (req, res) => {
     });
   } catch (error) {
     console.error("M-Pesa STK Push error:", error.message);
-    return json(res, 502, { error: "We could not start the payment prompt. If you received a prompt, do not retry yet; contact the team to check its status." });
+    // Fail safely only when the request was never sent to Daraja. Once the
+    // request is submitted, its outcome is unknown until reconciliation.
+    if (typeof darajaRequestSubmitted !== "undefined" && !darajaRequestSubmitted) {
+      const { error: paymentFailureError } = await supabase.from("booking_payments").update({
+        status: "failed",
+        result_description: "The payment request could not be sent to Daraja.",
+        updated_at: new Date().toISOString()
+      }).eq("id", payment.id).eq("status", "initiating");
+      if (!paymentFailureError) {
+        await supabase.from("bookings").update({
+          payment_status: "failed", updated_at: new Date().toISOString()
+        }).eq("id", booking.id).eq("payment_status", "pending");
+      }
+    }
+    return json(res, 502, { error: "We could not confirm the payment request. If you received an M-Pesa prompt, do not retry; contact the team to verify its status." });
   }
 };
