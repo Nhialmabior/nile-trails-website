@@ -176,10 +176,11 @@ module.exports = async (req, res) => {
     }).eq("id", payment.id);
     if (updateError) throw updateError;
 
-    await supabase.from("bookings").update({
+    const { error: bookingPaymentError } = await supabase.from("bookings").update({
       payment_status: "pending",
       updated_at: new Date().toISOString()
     }).eq("id", booking.id);
+    if (bookingPaymentError) throw bookingPaymentError;
 
     return json(res, 200, {
       message: "Payment prompt sent. Check your phone and enter your M-Pesa PIN to complete the payment.",
