@@ -1,5 +1,20 @@
 const { createClient } = require("@supabase/supabase-js");
 
+function darajaTimestamp() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + values.month + values.day + values.hour + values.minute + values.second;
+}
+
 const clean = (value, max = 160) => String(value || "").trim().slice(0, max);
 const normalizePhone = value => {
   let phone = String(value || "").replace(/[\s()+-]/g, "");
@@ -73,7 +88,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ResultCode: 0, ResultDesc: "Callback received for verification." });
       }
       const shortcode = String(MPESA_SHORTCODE);
-      const timestamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+      const timestamp = darajaTimestamp();
       const password = Buffer.from(shortcode + MPESA_PASSKEY + timestamp).toString("base64");
       const queryResponse = await fetch(host + "/mpesa/stkpushquery/v1/query", {
         method: "POST",
