@@ -244,3 +244,17 @@
 .event-poster-upload-preview{display:flex;align-items:center;gap:14px;padding:12px;background:#f0eee7;border:1px solid var(--line)}
 .event-poster-upload-preview img{display:block;width:92px;height:116px;object-fit:contain;background:#e4e1d8}
 .event-poster-upload-preview span{font-size:11px;color:var(--forest);overflow-wrap:anywhere}
+
+
+/* Faster, lighter page-to-page navigation */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: page-fade-out 120ms ease both; }
+::view-transition-new(root) { animation: page-fade-in 180ms ease both; }
+@keyframes page-fade-out { to { opacity: .88; } }
+@keyframes page-fade-in { from { opacity: .88; } to { opacity: 1; } }
+.site-nav a[aria-current="page"]:not(.nav-cta) { color: #98743a; }
+.site-nav .nav-cta[aria-current="page"] { background: #294f40; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  html { scroll-behavior: auto; }
+}
