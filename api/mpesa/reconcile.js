@@ -85,7 +85,7 @@ module.exports = async (req, res) => {
       body: JSON.stringify({ BusinessShortCode: shortcode, Password: password, Timestamp: timestamp, CheckoutRequestID: payment.checkout_request_id })
     });
     const query = await queryResponse.json().catch(() => ({}));
-    if (!queryResponse.ok || String(query.ResponseCode) !== "0" ||
+    if (!queryResponse.ok || String(query.ResponseCode) !== "0" || !Number.isInteger(Number(query.ResultCode)) ||
         String(query.CheckoutRequestID || "") !== payment.checkout_request_id ||
         String(query.MerchantRequestID || "") !== payment.merchant_request_id) {
       return res.status(409).json({ error: "Daraja has not yet provided a matching final transaction result. Payment remains pending.", daraja: clean(query.ResponseDescription || query.errorMessage, 180) });
