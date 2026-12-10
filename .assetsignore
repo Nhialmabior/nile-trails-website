@@ -6,6 +6,8 @@
 /.github/**
 /.vercel/**
 /.wrangler/**
+/supabase/**
+/scripts/**
 /package.json
 /package-lock.json
 /bun.lock
