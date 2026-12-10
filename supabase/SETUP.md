@@ -2,9 +2,10 @@
 
 ## 1. Database
 
-1. Create the Supabase project for Nile Trails Co.
-2. Run `schema.sql` if the base schema has not already been installed.
-3. Run `mpesa-stk-push.sql` once to add the private payment transaction table and callback inbox.
+1. Create a **separate Supabase staging project** for payment testing. Do not use the current Production database as the sandbox database.
+2. Install the base schema in staging using `schema.sql` if it has not already been installed there.
+3. Run `mpesa-stk-push.sql` once in staging to add the private payment transaction table and callback inbox.
+4. Keep the existing Production Supabase project unchanged until staging tests pass and the site owner approves the migration.
 
 The payment table has RLS enabled and is accessible only to the server-side service role. Do not add public or browser access policies.
 
@@ -52,7 +53,7 @@ A successful STK initiation or browser message is not proof of payment. If Safar
 
 Use your Daraja developer app's sandbox credentials and the sandbox shortcode/passkey supplied in the Daraja test app. Use only sandbox test phone numbers and test transactions. Do not configure real merchant credentials or run live payments during this phase.
 
-The callback URL must be a publicly reachable HTTPS Vercel Preview URL. The Preview and Production deployments currently share the same Supabase database, so avoid end-to-end tests that create or update bookings in the shared database unless the site owner has approved that impact. A separate staging Supabase project is recommended.
+The callback URL must be a publicly reachable HTTPS Vercel Preview URL. Vercel Preview and Production currently share the existing Supabase configuration unless separate Preview variables are explicitly set. Set the Preview Supabase URL, anon key and service-role key to the isolated staging project. Keep Production variables unchanged. Never run sandbox transactions against the Production database.
 
 ## 5. Production handover
 
