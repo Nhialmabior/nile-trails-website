@@ -223,6 +223,7 @@ async function showDashboard(user) {
   // independently and can no longer hold the page behind a full-screen loader.
   void loadEvents();
   void loadBookings();
+  void loadFinance();
 }
 
 $("sign-out").addEventListener("click", async () => {
@@ -405,4 +406,100 @@ $("booking-search").addEventListener("input",renderBookings);
 $("booking-filter").addEventListener("change",renderBookings);
 $("refresh-bookings").addEventListener("click",()=>loadBookings());
 $("load-older-bookings").addEventListener("click",()=>loadBookings(true));
+
+const FINANCE_INCOME_TABLE = "finance_income_records";
+const FINANCE_EXPENSE_TABLE = "finance_expense_records";
+const financeCategoryLabels = {
+  sponsorship:"Sponsorship",partnership:"Partnership",merchandise:"Merchandise",other:"Other",
+  transport:"Transport",accommodation:"Accommodation",park_fees:"Park / entry fees",equipment:"Equipment",
+  marketing:"Marketing",operations:"Operations"
+};
+const todayDate = () => new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Nairobi"});
+$("income-date").value = todayDate();
+$("expense-date").value = todayDate();
+
+async function fetchAllPaymentRows() {
+  const rows = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const {data,error} = await supabase.from("bookings").select("total_kes,payment_status").in("payment_status",["paid","refunded"]).order("created_at",{ascending:true}).range(from,from+pageSize-1);
+    if(error) throw error;
+    rows.push(...(data||[]));
+    if(!data || data.length < pageSize) break;
+  }
+  return rows;
+}
+async function loadFinance() {
+  const incomeTarget=$("income-records"), expenseTarget=$("expense-records");
+  incomeTarget.textContent="Loading income records…";
+  expenseTarget.textContent="Loading expense records…";
+  try {
+    const [payments,incomeResult,expenseResult]=await Promise.all([
+      fetchAllPaymentRows(),
+      supabase.from(FINANCE_INCOME_TABLE).select("*").order("received_on",{ascending:false}).limit(200),
+      supabase.from(FINANCE_EXPENSE_TABLE).select("*").order("expense_date",{ascending:false}).limit(200)
+    ]);
+    if(incomeResult.error) throw new Error("Income records: "+incomeResult.error.message);
+    if(expenseResult.error) throw new Error("Expense records: "+expenseResult.error.message);
+    const grossRevenue=payments.filter(row=>row.payment_status==="paid").reduce((sum,row)=>sum+Number(row.total_kes||0),0);
+    const refunds=payments.filter(row=>row.payment_status==="refunded").reduce((sum,row)=>sum+Number(row.total_kes||0),0);
+    const otherIncome=(incomeResult.data||[]).reduce((sum,row)=>sum+Number(row.amount_kes||0),0);
+    const expenses=(expenseResult.data||[]).reduce((sum,row)=>sum+Number(row.amount_kes||0),0);
+    const totalIncome=grossRevenue-refunds+otherIncome;
+    $("finance-revenue").textContent=money(grossRevenue);
+    $("finance-refunds").textContent=money(refunds);
+    $("finance-other-income").textContent=money(otherIncome);
+    $("finance-total-income").textContent=money(totalIncome);
+    $("finance-expenses").textContent=money(expenses);
+    $("finance-profit").textContent=money(totalIncome-expenses);
+    $("finance-profit").classList.toggle("finance-negative",totalIncome-expenses<0);
+    renderFinanceRecords(incomeTarget,incomeResult.data||[],"income");
+    renderFinanceRecords(expenseTarget,expenseResult.data||[],"expense");
+  } catch(error) {
+    incomeTarget.textContent=error.message||"Unable to load financial records.";
+    expenseTarget.textContent="Financial overview could not be refreshed. Check that the finance database migration has been applied.";
+    ["finance-revenue","finance-refunds","finance-other-income","finance-total-income","finance-expenses","finance-profit"].forEach(id=>$(id).textContent="—");
+  }
+}
+function renderFinanceRecords(target,rows,type) {
+  if(!rows.length){target.textContent=type==="income"?"No other income has been recorded yet.":"No expenses have been recorded yet.";return;}
+  const dateKey=type==="income"?"received_on":"expense_date";
+  target.innerHTML=rows.map(row=>'<article class="admin-list-item"><div><strong>'+escapeHtml(row.description)+'</strong><span>'+escapeHtml(financeCategoryLabels[row.category]||row.category)+' · '+dateText(row[dateKey])+'</span><small>'+money(row.amount_kes)+'</small></div><div class="admin-item-actions"><button class="text-action" type="button" data-finance-delete="'+row.id+'" data-finance-type="'+type+'">Delete</button></div></article>').join("");
+  target.querySelectorAll("[data-finance-delete]").forEach(button=>button.addEventListener("click",()=>deleteFinanceRecord(button.dataset.financeType,button.dataset.financeDelete)));
+}
+async function saveFinanceRecord(type) {
+  const isIncome=type==="income";
+  const form=$(isIncome?"income-form":"expense-form");
+  const message=$(isIncome?"income-message":"expense-message");
+  const submit=form.querySelector('button[type="submit"]');
+  const description=$(isIncome?"income-description":"expense-description").value.trim();
+  const category=$(isIncome?"income-category":"expense-category").value;
+  const amount=Number($(isIncome?"income-amount":"expense-amount").value);
+  const date=$(isIncome?"income-date":"expense-date").value;
+  if(!description||!Number.isSafeInteger(amount)||amount<=0||!date){message.textContent="Enter a description, valid amount and date.";return;}
+  submit.disabled=true; message.textContent="Saving record…";
+  try {
+    const table=isIncome?FINANCE_INCOME_TABLE:FINANCE_EXPENSE_TABLE;
+    const payload={description,category,amount_kes:amount};
+    payload[isIncome?"received_on":"expense_date"]=date;
+    const {error}=await supabase.from(table).insert(payload);
+    if(error) throw error;
+    form.reset();
+    $(isIncome?"income-date":"expense-date").value=todayDate();
+    message.textContent="Record saved.";
+    await loadFinance();
+  } catch(error) { message.textContent=error.message||"Could not save this record."; }
+  finally { submit.disabled=false; }
+}
+async function deleteFinanceRecord(type,id) {
+  if(!window.confirm("Delete this financial record? This cannot be undone.")) return;
+  const table=type==="income"?FINANCE_INCOME_TABLE:FINANCE_EXPENSE_TABLE;
+  const {error}=await supabase.from(table).delete().eq("id",id);
+  if(error){alert(error.message||"Could not delete the record.");return;}
+  await loadFinance();
+}
+$("income-form").addEventListener("submit",event=>{event.preventDefault();void saveFinanceRecord("income");});
+$("expense-form").addEventListener("submit",event=>{event.preventDefault();void saveFinanceRecord("expense");});
+$("refresh-finance").addEventListener("click",loadFinance);
+
 init();
