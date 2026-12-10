@@ -1046,3 +1046,59 @@
 .admin-finance-history .admin-panel-card{min-width:0}
 .admin-finance-section .admin-security-note{margin-top:20px}
 @media(max-width:760px){.admin-finance-section{padding:18px}.admin-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-finance-forms,.admin-finance-history{grid-template-columns:1fr}}
+
+
+/* Refined admin workspace — cohesive cards, clear hierarchy and responsive controls */
+.admin-wrap{max-width:1320px}
+.admin-toolbar{padding:26px 28px;margin:0 0 22px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(16,40,32,.045)}
+.admin-toolbar h2{color:var(--forest);font-size:clamp(27px,3vw,36px)}
+.admin-overview{gap:14px}
+.admin-stat{min-height:116px;padding:20px;border:1px solid #e7e8e1;border-radius:10px;box-shadow:0 5px 18px rgba(16,40,32,.035);transition:transform .2s ease,box-shadow .2s ease}
+.admin-stat:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(16,40,32,.07)}
+.admin-stat span{font-weight:700;letter-spacing:.015em;color:#536158}
+.admin-stat strong{font-size:clamp(25px,2.5vw,32px);letter-spacing:-.025em}
+.admin-finance-section{padding:clamp(20px,3vw,32px);border-radius:12px;background:linear-gradient(145deg,#fff 0%,#fbfcfa 100%);box-shadow:0 12px 34px rgba(16,40,32,.055)}
+.admin-finance-section>.admin-section-heading{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.admin-finance-section .admin-section-heading h3{margin:0;color:var(--forest);font:500 clamp(25px,3vw,32px)/1.15 'Playfair Display',serif}
+.admin-finance-section .admin-help-copy{max-width:690px;margin-top:8px}
+.admin-finance-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.admin-finance-grid .admin-stat{min-height:128px;padding:17px}
+.admin-finance-grid .admin-stat strong{font-size:clamp(18px,1.7vw,25px)}
+.admin-finance-grid .admin-stat-profit{background:#edf4ee;border-color:#c8d8ca}
+.admin-finance-forms{grid-template-columns:minmax(0,1fr)}
+.admin-finance-form-card{max-width:760px;padding:24px;border-radius:10px;background:#f8faf7}
+.admin-finance-form-card h4,.admin-finance-history h4{color:var(--forest)}
+.admin-finance-form-card form{max-width:680px}
+.admin-finance-form-card .admin-form-grid{grid-template-columns:1fr 1fr}
+.admin-finance-history-single{grid-template-columns:minmax(0,1fr)}
+.admin-finance-history-single>.admin-panel-card{padding:22px;border:1px solid var(--line);border-radius:10px}
+.admin-quick-links{gap:9px;margin:26px 0 8px}
+.admin-quick-links a{padding:10px 15px;border:1px solid #e3e0d6;border-radius:6px;background:#fff;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.admin-quick-links a:hover{background:#f4f0e5;border-color:#d7c69f;transform:translateY(-1px)}
+.admin-panel-card{border:1px solid #e7e8e1;border-radius:11px;box-shadow:0 8px 26px rgba(16,40,32,.045)}
+.admin-panel-card h3{color:var(--forest);font-size:clamp(22px,2.4vw,27px)}
+.admin-panel-card form{gap:10px}
+.admin-panel-card label{color:#405348}
+.admin-panel-card input:not([type=checkbox]),.admin-panel-card textarea,.admin-panel-card select,.admin-booking-filters input,.admin-booking-filters select{border-radius:6px;background:#fff;transition:border-color .18s ease,box-shadow .18s ease}
+.admin-panel-card input[type=file]{padding:10px;background:#f8faf7}
+.admin-panel-card input:focus,.admin-panel-card textarea:focus,.admin-panel-card select:focus,.admin-booking-filters input:focus,.admin-booking-filters select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,173,99,.18)}
+.admin-panel-card .btn,.admin-finance-form-card .btn,.admin-section-heading .btn,.admin-toolbar-actions .btn,.admin-form-actions .btn{min-height:42px;padding:11px 17px;border-radius:6px;font-size:11px;letter-spacing:.025em;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}
+.admin-panel-card .btn:hover,.admin-finance-form-card .btn:hover,.admin-section-heading .btn:hover,.admin-toolbar-actions .btn:hover,.admin-form-actions .btn:hover{transform:translateY(-2px);box-shadow:0 7px 17px rgba(16,40,32,.13)}
+.admin-panel-card .btn:active,.admin-finance-form-card .btn:active,.admin-section-heading .btn:active,.admin-toolbar-actions .btn:active,.admin-form-actions .btn:active{transform:translateY(0)}
+.admin-panel-card .btn:focus-visible,.admin-finance-form-card .btn:focus-visible,.admin-section-heading .btn:focus-visible,.admin-toolbar-actions .btn:focus-visible,.admin-form-actions .btn:focus-visible,.admin-quick-links a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.btn-light{background:#f1efe8;border-color:#e7e2d6;color:var(--forest)}
+.btn-light:hover{background:#e8e3d6;border-color:#d7c9a9}
+.admin-signout{background:#fff!important}
+.admin-list{gap:0}
+.admin-list-item,.admin-booking-item{padding:16px 12px;border-bottom:1px solid #eceee8;transition:background .16s ease}
+.admin-list-item:hover,.admin-booking-item:hover{background:#fafbf8}
+.admin-list-item strong,.admin-booking-main strong{color:var(--forest)}
+.text-action{padding:8px 11px;border:1px solid #e8d8b5;border-radius:5px;background:#fbf7ed;text-decoration:none;transition:background .18s ease,border-color .18s ease}
+.text-action:hover{background:#f1e7d1;border-color:#d5b875}
+.admin-resource{border-radius:8px;background:#fbfcfa;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.admin-resource:hover{transform:translateY(-2px);border-color:#d5c49b;box-shadow:0 8px 20px rgba(16,40,32,.07)}
+.admin-workflow-guide,.admin-security-note{border-radius:7px}
+@media(max-width:1050px){.admin-finance-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.admin-toolbar{padding:21px}.admin-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-finance-form-card{max-width:none}}
+@media(max-width:560px){.admin-toolbar{padding:19px}.admin-finance-section{padding:18px 14px}.admin-finance-section>.admin-section-heading{align-items:flex-start;flex-direction:column}.admin-finance-section>.admin-section-heading>.btn{width:100%}.admin-finance-grid{gap:9px}.admin-finance-grid .admin-stat{min-height:112px;padding:13px}.admin-finance-grid .admin-stat strong{font-size:19px}.admin-finance-form-card{padding:17px}.admin-finance-form-card .admin-form-grid{grid-template-columns:1fr}.admin-panel-card{padding:20px 16px}.admin-panel-card .admin-section-heading{align-items:flex-start}.admin-panel-card .admin-section-heading>.btn{flex-shrink:0}}
+@media(prefers-reduced-motion:reduce){.admin-stat,.admin-quick-links a,.admin-list-item,.admin-booking-item,.admin-resource,.admin-panel-card .btn,.admin-finance-form-card .btn,.admin-section-heading .btn,.admin-toolbar-actions .btn,.admin-form-actions .btn{transition:none}}
