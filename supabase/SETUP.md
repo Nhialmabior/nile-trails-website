@@ -27,7 +27,16 @@ Redeploy after adding or changing environment variables.
 
 If the bucket and policies were already configured, review them rather than rerunning changes unnecessarily.
 
-## 4. Create the first administrator
+## 4. Enable the financial dashboard
+
+1. Open the SQL Editor in the existing Supabase project connected to this website.
+2. Run the complete contents of `finance-management.sql`.
+3. Confirm that `finance_income_records` and `finance_expense_records` exist.
+4. The tables use Row Level Security and the existing `is_nile_trails_admin()` check. Do not add public or anonymous access policies.
+
+The admin dashboard calculates booking revenue from records marked `paid`, deducts records marked `refunded`, adds manually recorded other income, then subtracts manually recorded expenses to show estimated net profit. Pending and approved bookings are not counted as received revenue.
+
+## 5. Create the first administrator
 
 1. In Supabase, open **Authentication → Users** and create the administrator account with the agreed team email.
 2. Copy that user's UUID.
@@ -40,7 +49,7 @@ values ('PASTE-AUTH-USER-UUID-HERE');
 
 Only users listed in `admin_users` can manage events or view customer booking records.
 
-## 5. Booking workflow
+## 6. Booking workflow
 
 - Public event listings show only published events.
 - Add the event poster image URL and, when available, an official HTTPS ticket checkout link in the team dashboard.
@@ -50,6 +59,6 @@ Only users listed in `admin_users` can manage events or view customer booking re
 - The team must review availability and contact the customer.
 - No booking is represented as paid, and no admission ticket is issued, until a payment provider and ticket validation workflow are configured.
 
-## 6. M-Pesa later
+## 7. M-Pesa later
 
 Daraja credentials will be added as Vercel server-side environment variables only after the Safaricom developer account is ready. Payment callbacks must be verified before marking a booking as paid or issuing a ticket.
