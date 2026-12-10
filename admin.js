@@ -429,22 +429,31 @@ async function fetchAllPaymentRows() {
   }
   return rows;
 }
+async function fetchAllFinanceRecords(table,dateColumn) {
+  const rows=[];
+  const pageSize=1000;
+  for(let from=0;;from+=pageSize){
+    const {data,error}=await supabase.from(table).select("*").order(dateColumn,{ascending:false}).order("created_at",{ascending:false}).range(from,from+pageSize-1);
+    if(error) throw error;
+    rows.push(...(data||[]));
+    if(!data||data.length<pageSize) break;
+  }
+  return rows;
+}
 async function loadFinance() {
   const incomeTarget=$("income-records"), expenseTarget=$("expense-records");
   incomeTarget.textContent="Loading income records…";
   expenseTarget.textContent="Loading expense records…";
   try {
-    const [payments,incomeResult,expenseResult]=await Promise.all([
+    const [payments,incomeRows,expenseRows]=await Promise.all([
       fetchAllPaymentRows(),
-      supabase.from(FINANCE_INCOME_TABLE).select("*").order("received_on",{ascending:false}).limit(200),
-      supabase.from(FINANCE_EXPENSE_TABLE).select("*").order("expense_date",{ascending:false}).limit(200)
+      fetchAllFinanceRecords(FINANCE_INCOME_TABLE,"received_on"),
+      fetchAllFinanceRecords(FINANCE_EXPENSE_TABLE,"expense_date")
     ]);
-    if(incomeResult.error) throw new Error("Income records: "+incomeResult.error.message);
-    if(expenseResult.error) throw new Error("Expense records: "+expenseResult.error.message);
     const grossRevenue=payments.filter(row=>row.payment_status==="paid").reduce((sum,row)=>sum+Number(row.total_kes||0),0);
     const refunds=payments.filter(row=>row.payment_status==="refunded").reduce((sum,row)=>sum+Number(row.total_kes||0),0);
-    const otherIncome=(incomeResult.data||[]).reduce((sum,row)=>sum+Number(row.amount_kes||0),0);
-    const expenses=(expenseResult.data||[]).reduce((sum,row)=>sum+Number(row.amount_kes||0),0);
+    const otherIncome=incomeRows.reduce((sum,row)=>sum+Number(row.amount_kes||0),0);
+    const expenses=expenseRows.reduce((sum,row)=>sum+Number(row.amount_kes||0),0);
     const totalIncome=grossRevenue-refunds+otherIncome;
     $("finance-revenue").textContent=money(grossRevenue);
     $("finance-refunds").textContent=money(refunds);
@@ -453,8 +462,8 @@ async function loadFinance() {
     $("finance-expenses").textContent=money(expenses);
     $("finance-profit").textContent=money(totalIncome-expenses);
     $("finance-profit").classList.toggle("finance-negative",totalIncome-expenses<0);
-    renderFinanceRecords(incomeTarget,incomeResult.data||[],"income");
-    renderFinanceRecords(expenseTarget,expenseResult.data||[],"expense");
+    renderFinanceRecords(incomeTarget,incomeRows.slice(0,200),"income");
+    renderFinanceRecords(expenseTarget,expenseRows.slice(0,200),"expense");
   } catch(error) {
     incomeTarget.textContent=error.message||"Unable to load financial records.";
     expenseTarget.textContent="Financial overview could not be refreshed. Check that the finance database migration has been applied.";
