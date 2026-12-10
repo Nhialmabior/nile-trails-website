@@ -1,0 +1,18 @@
+# Server-side source and deployment configuration
+/api/**
+/worker/**
+/node_modules/**
+/.git/**
+/.github/**
+/.vercel/**
+/.wrangler/**
+/package.json
+/package-lock.json
+/bun.lock
+/bun.lockb
+/wrangler.json
+/wrangler.jsonc
+/wrangler.toml
+/vercel.json
+/README*
+/*.md
