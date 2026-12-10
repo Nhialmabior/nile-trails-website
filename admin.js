@@ -379,9 +379,31 @@ function renderBookings() {
     return (!term||haystack.includes(term))&&(status==="all"||b.booking_status===status);
   });
   if(!filtered.length){target.textContent=bookingRows.length?"No booking requests match these filters.":"No booking requests have been received yet.";return;}
-  target.innerHTML=filtered.map(booking=>`<article class="admin-booking-item"><div class="admin-booking-main"><strong>${escapeHtml(booking.reference)} · ${escapeHtml(booking.customer_name)}</strong><span>${escapeHtml(booking.events?.title||"Event")} · ${dateText(booking.events?.event_date)}</span><small>${escapeHtml(booking.email)} · ${escapeHtml(booking.phone)}</small><small>${booking.quantity} place(s) · ${money(booking.total_kes)} · Payment: ${escapeHtml(booking.payment_status)}</small>${booking.customer_notes?'<small>Customer note: '+escapeHtml(booking.customer_notes)+'</small>':''}<small>Received: ${dateText(booking.created_at?.slice(0,10))}</small></div><label class="status-control">Request status<select data-booking-status="${booking.id}"><option value="pending_review" ${booking.booking_status==="pending_review"?"selected":""}>Pending review</option><option value="approved" ${booking.booking_status==="approved"?"selected":""}>Approved</option><option value="cancelled" ${booking.booking_status==="cancelled"?"selected":""}>Cancelled</option></select></label></article>`).join("");
+  target.innerHTML=filtered.map(booking=>`<article class="admin-booking-item"><div class="admin-booking-main"><strong>${escapeHtml(booking.reference)} · ${escapeHtml(booking.customer_name)}</strong><span>${escapeHtml(booking.events?.title||"Event")} · ${dateText(booking.events?.event_date)}</span><small>${escapeHtml(booking.email)} · ${escapeHtml(booking.phone)}</small><small>${booking.quantity} place(s) · ${money(booking.total_kes)} · Payment: ${escapeHtml(booking.payment_status)}</small>${booking.customer_notes?'<small>Customer note: '+escapeHtml(booking.customer_notes)+'</small>':''}<small>Received: ${dateText(booking.created_at?.slice(0,10))}</small></div><label class="status-control">Request status<select data-booking-status="${booking.id}"><option value="pending_review" ${booking.booking_status==="pending_review"?"selected":""}>Pending review</option><option value="approved" ${booking.booking_status==="approved"?"selected":""}>Approved</option><option value="cancelled" ${booking.booking_status==="cancelled"?"selected":""}>Cancelled</option></select></label>${booking.payment_status==="pending"?`<button type="button" class="text-action" data-reconcile="${escapeHtml(booking.reference)}">Reconcile M-Pesa</button>`:""}</article>`).join("");
+  target.querySelectorAll("[data-reconcile]").forEach(button=>button.addEventListener("click",()=>reconcileMpesaPayment(button.dataset.reconcile,button)));
   target.querySelectorAll("[data-booking-status]").forEach(select=>select.addEventListener("change",()=>updateBookingStatus(select.dataset.bookingStatus,select.value)));
 }
+async function reconcileMpesaPayment(reference,button){
+  if(button) button.disabled=true;
+  try {
+    const {data:{session},error:sessionError}=await supabase.auth.getSession();
+    if(sessionError||!session?.access_token) throw new Error("Your administrator session has expired. Sign in again.");
+    const response=await fetch("/api/mpesa/reconcile",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+session.access_token},
+      body:JSON.stringify({reference})
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(payload.error||"Could not reconcile this payment.");
+    alert(payload.message||"Payment reconciliation completed.");
+    await loadBookings();
+  } catch(error) {
+    alert(error.message||"Could not reconcile this payment. Please try again.");
+  } finally {
+    if(button&&button.isConnected) button.disabled=false;
+  }
+}
+
 async function updateBookingStatus(id,status){
   const select=document.querySelector('[data-booking-status="'+id+'"]');
   const previousStatus=bookingRows.find(row=>row.id===id)?.booking_status;

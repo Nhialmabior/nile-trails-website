@@ -1,0 +1,40 @@
+name: M-Pesa feature syntax checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "api/**/*.js"
+      - "booking.js"
+      - "payment.js"
+      - "admin.js"
+      - ".github/workflows/mpesa-syntax-check.yml"
+  push:
+    branches: [feature/mpesa-stk-push]
+    paths:
+      - "api/**/*.js"
+      - "booking.js"
+      - "payment.js"
+      - "admin.js"
+      - ".github/workflows/mpesa-syntax-check.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check serverless API JavaScript
+        run: |
+          find api -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+      - name: Check browser scripts
+        run: |
+          node --check booking.js
+          node --check payment.js
+          node --input-type=module --check < admin.js
