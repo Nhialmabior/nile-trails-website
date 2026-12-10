@@ -1026,3 +1026,23 @@
 @media(prefers-reduced-motion:reduce){
   .page-hero,.page-hero::before{transition:none}
 }
+
+
+/* Nile Trails Co. financial dashboard */
+.admin-finance-section{margin:30px 0;padding:26px;border:1px solid rgba(24,56,47,.12);border-radius:14px;background:#fff}
+.admin-finance-section>.admin-section-heading{align-items:flex-end}
+.admin-finance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.admin-finance-grid .admin-stat{min-width:0}
+.admin-finance-grid .admin-stat strong{font-size:clamp(1.15rem,2vw,1.65rem);overflow-wrap:anywhere}
+.admin-finance-grid .admin-stat-profit{background:#f0f5f1;border-color:#b7c9bd}
+.admin-finance-grid .admin-stat-profit strong{color:#18382f}
+.finance-negative{color:#a33b32!important}
+.admin-finance-forms,.admin-finance-history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.admin-finance-form-card{padding:20px;border:1px solid rgba(24,56,47,.12);border-radius:10px;background:#fbfcfa}
+.admin-finance-form-card h4,.admin-finance-history h4{margin:0 0 16px;font-family:"Playfair Display",serif;font-size:1.25rem}
+.admin-finance-form-card form{display:grid;gap:10px}
+.admin-finance-form-card .admin-form-grid{margin:0}
+.admin-finance-form-card .btn{justify-self:start;margin-top:6px}
+.admin-finance-history .admin-panel-card{min-width:0}
+.admin-finance-section .admin-security-note{margin-top:20px}
+@media(max-width:760px){.admin-finance-section{padding:18px}.admin-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-finance-forms,.admin-finance-history{grid-template-columns:1fr}}
