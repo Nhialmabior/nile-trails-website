@@ -3,12 +3,16 @@
   "name": "nile-trails-website",
   "main": "./worker/index.js",
   "compatibility_date": "2026-12-10",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
-    "html_handling": "none",
+    "run_worker_first": [
+      "/api/*"
+    ],
+    "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
   "previews": {}
