@@ -19,25 +19,32 @@ const routes = new Map([
 function createVercelResponse() {
   const headers = new Headers();
   let statusCode = 200;
+  let generatedResponse;
 
-  return {
+  const adapter = {
     setHeader(name, value) {
       headers.set(name, String(value));
     },
     status(code) {
       statusCode = Number(code) || 200;
-      return this;
+      return adapter;
     },
     json(payload) {
       if (!headers.has("Content-Type")) {
         headers.set("Content-Type", "application/json; charset=utf-8");
       }
-      return new Response(JSON.stringify(payload), {
+      generatedResponse = new Response(JSON.stringify(payload), {
         status: statusCode,
         headers
       });
+      return generatedResponse;
+    },
+    getResponse() {
+      return generatedResponse;
     }
   };
+
+  return adapter;
 }
 
 async function invokeLegacyHandler(handler, request, url) {
@@ -68,7 +75,16 @@ async function invokeLegacyHandler(handler, request, url) {
     query: Object.fromEntries(url.searchParams.entries())
   };
 
-  return handler(req, createVercelResponse());
+  const responseAdapter = createVercelResponse();
+  const returnedResponse = await handler(req, responseAdapter);
+
+  // Some legacy handlers return res.status(...).json(...), while others
+  // call res.json(...) without returning it. Support both Vercel patterns.
+  if (returnedResponse instanceof Response) return returnedResponse;
+  const generatedResponse = responseAdapter.getResponse();
+  if (generatedResponse instanceof Response) return generatedResponse;
+
+  throw new Error("API handler did not produce a Response.");
 }
 
 export default {
