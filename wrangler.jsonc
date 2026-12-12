@@ -16,7 +16,12 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
-  "previews": {},
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://isupeljmsklyhjdxnhjo.supabase.co",
+      "SUPABASE_ANON_KEY": "sb_publishable_IK7O5HKEE43N74CDjVhlnw_T7nScLib"
+    }
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
