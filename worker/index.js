@@ -92,6 +92,26 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      // Explicitly bridge Cloudflare Worker bindings into process.env for
+      // the existing Vercel-style API handlers. Never expose secret values.
+      for (const name of [
+        "SUPABASE_URL",
+        "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "UPSTASH_REDIS_REST_URL",
+        "UPSTASH_REDIS_REST_TOKEN",
+        "MPESA_CONSUMER_KEY",
+        "MPESA_CONSUMER_SECRET",
+        "MPESA_SHORTCODE",
+        "MPESA_PASSKEY",
+        "MPESA_CALLBACK_URL",
+        "MPESA_ENVIRONMENT"
+      ]) {
+        if (typeof env[name] === "string" && env[name].length > 0) {
+          process.env[name] = env[name];
+        }
+      }
+
       const handler = routes.get(url.pathname);
       if (!handler) {
         return Response.json({ error: "API route not found." }, {
