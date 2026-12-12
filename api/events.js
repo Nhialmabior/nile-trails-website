@@ -8,8 +8,15 @@ module.exports = async (req, res) => {
   }
 
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    return res.status(503).json({ error: "Event listings are being configured. Please check back soon." });
+  const missingConfiguration = [];
+  if (!SUPABASE_URL) missingConfiguration.push("SUPABASE_URL");
+  if (!SUPABASE_SERVICE_ROLE_KEY) missingConfiguration.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (missingConfiguration.length) {
+    console.error("Events endpoint missing configuration:", missingConfiguration.join(", "));
+    return res.status(503).json({
+      error: "Server configuration is incomplete.",
+      missing: missingConfiguration
+    });
   }
 
   try {
