@@ -20,4 +20,9 @@ assert(source.includes("const SAFE_ID = /^[A-Za-z0-9_-]{1,120}$/"), "Callback re
 assert(source.includes("sanitizeCallbackPayload"), "Callback data must be sanitized before storage.");
 assert(source.includes("callback_payload: safePayload"), "Only sanitized callback data may be stored.");
 
+const stkSource = fs.readFileSync("api/mpesa/stk-push.js", "utf8");
+assert(stkSource.includes("darajaCheckoutRequestId = result.CheckoutRequestID"), "Retain the checkout ID returned by Daraja before persistence.");
+assert(stkSource.includes("darajaMerchantRequestId = result.MerchantRequestID"), "Retain the merchant ID returned by Daraja before persistence.");
+assert(stkSource.includes("persistence retry failed; manual recovery may be required"), "Attempt a best-effort persistence retry when Daraja IDs are known.");
+
 console.log("M-Pesa callback safety regression checks passed.");
