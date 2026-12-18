@@ -58,10 +58,11 @@ module.exports = async (req, res) => {
     if (!booking) return res.status(404).json({ error: "Booking not found." });
     const { data: payment, error: paymentError } = await supabase.from("booking_payments")
       .select("id,booking_id,amount_kes,phone_number,status,checkout_request_id,merchant_request_id,callback_payload")
-      .eq("booking_id", booking.id).in("status", ["initiating", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      .eq("booking_id", booking.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (paymentError) throw paymentError;
     if (payment?.status === "paid") return res.status(200).json({ message: "This payment is already reconciled." });
-    if (!payment || !payment.checkout_request_id || !payment.merchant_request_id) {
+    if (!payment || !["initiating", "pending"].includes(payment.status) ||
+        !payment.checkout_request_id || !payment.merchant_request_id) {
       return res.status(409).json({ error: "There is no complete pending Daraja transaction to reconcile." });
     }
     let callbackPayload = payment.callback_payload;
