@@ -1,6 +1,6 @@
 # Nile Trails Co. booking setup
 
-The website is being prepared for online event reservations. M-Pesa is intentionally not connected yet.
+The website supports online event reservations and an approval-first M-Pesa payment workflow. Configure payment services only in an isolated staging environment until the client approves production activation.
 
 ## 1. Create the database
 
@@ -15,6 +15,16 @@ In the Vercel project settings, add these variables for Preview and Production:
 - `SUPABASE_URL` — Project URL from Supabase API settings.
 - `SUPABASE_ANON_KEY` — Publishable/anon key from Supabase API settings. This key is intended for browser use and is restricted by Row Level Security.
 - `SUPABASE_SERVICE_ROLE_KEY` — Secret service-role key. Server-side only; never add it to HTML, browser JavaScript, GitHub, or chat.
+
+M-Pesa Daraja sandbox variables (Preview environment only):
+- `MPESA_ENVIRONMENT=sandbox`
+- `MPESA_CONSUMER_KEY`
+- `MPESA_CONSUMER_SECRET`
+- `MPESA_SHORTCODE` and `MPESA_PASSKEY` supplied by the Daraja sandbox app
+- `MPESA_CALLBACK_URL` — public HTTPS URL ending in `/api/mpesa/callback`
+- `MPESA_TRANSACTION_TYPE=CustomerPayBillOnline` when matching the sandbox shortcode configuration
+
+Keep `MPESA_LIVE_PAYMENTS_ENABLED` unset or false. Configure Upstash rate limiting using either `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`. Never store credentials in GitHub or browser code.
 
 Redeploy after adding or changing environment variables.
 
@@ -59,6 +69,22 @@ Only users listed in `admin_users` can manage events or view customer booking re
 - The team must review availability and contact the customer.
 - No booking is represented as paid, and no admission ticket is issued, until a payment provider and ticket validation workflow are configured.
 
-## 7. M-Pesa later
+## 7. Approval-first M-Pesa workflow
 
-Daraja credentials will be added as Vercel server-side environment variables only after the Safaricom developer account is ready. Payment callbacks must be verified before marking a booking as paid or issuing a ticket.
+1. A customer submits a booking request. It starts as `pending_review` with payment status `not_started`.
+2. An administrator reviews availability and approves the booking.
+3. The customer opens **Booking status & payment** and supplies the booking reference and booking email.
+4. Only an approved booking can request STK Push. The phone number must match the number saved with the booking.
+5. The server calculates the amount from the saved booking; the browser cannot choose the amount.
+6. Daraja sends the result to `/api/mpesa/callback`. The callback is independently checked against Daraja's STK Query result and the stored checkout and merchant request IDs before a payment can be updated.
+7. If a callback is incomplete or verification cannot be completed, the payment remains pending. An authorised administrator can use **Reconcile M-Pesa** to query Daraja directly.
+
+An STK initiation response or browser message is not proof of payment. Ambiguous outcomes remain pending and must be reconciled before another attempt. A successful payment does not yet automatically issue an admission ticket; ticket issuance and refunds remain separate follow-up work.
+
+## 8. Sandbox-only testing and production handover
+
+- Use only Daraja sandbox credentials, sandbox shortcode/passkey and sandbox test numbers during development.
+- Use a separate Supabase staging project for the M-Pesa migration and Preview environment. Do not run `mpesa-stk-push.sql` or sandbox transactions against the Production database.
+- Keep Production Supabase settings unchanged while staging tests are underway. Preview and Production may share environment variables unless configured separately; verify the Preview values point to staging.
+- Before live payments, the client must supply and control their own production Daraja application and merchant credentials. Confirm the merchant's Lipa Na M-Pesa Online capability and settlement arrangement with Safaricom.
+- Keep live payments disabled until the client explicitly authorises activation and production configuration has been independently verified.
