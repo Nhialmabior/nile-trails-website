@@ -23,6 +23,32 @@ const normalizePhone = value => {
   return /^254[17]\d{8}$/.test(phone) ? phone : null;
 };
 
+const MAX_CALLBACK_BYTES = 16 * 1024;
+const SAFE_ID = /^[A-Za-z0-9_-]{1,120}$/;
+
+function sanitizeCallbackPayload(body, checkoutId, merchantId, resultCode, resultDescription) {
+  const callback = body?.Body?.stkCallback;
+  const rawItems = callback?.CallbackMetadata?.Item;
+  if (rawItems !== undefined && (!Array.isArray(rawItems) || rawItems.length > 20)) {
+    return null;
+  }
+  const items = (rawItems || []).map(entry => {
+    if (!entry || typeof entry.Name !== "string" || entry.Name.length > 64 ||
+        !(typeof entry.Value === "string" || typeof entry.Value === "number") ||
+        String(entry.Value).length > 128) return null;
+    return { Name: entry.Name, Value: entry.Value };
+  });
+  if (items.some(item => item === null)) return null;
+  const safeCallback = {
+    CheckoutRequestID: checkoutId,
+    MerchantRequestID: merchantId,
+    ResultCode: resultCode,
+    ResultDesc: resultDescription
+  };
+  if (rawItems !== undefined) safeCallback.CallbackMetadata = { Item: items };
+  return { Body: { stkCallback: safeCallback } };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
@@ -37,14 +63,27 @@ module.exports = async (req, res) => {
   }
 
   try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ ResultCode: 1, ResultDesc: "Invalid callback payload." });
+    }
+    const bodyBytes = Buffer.byteLength(JSON.stringify(req.body), "utf8");
+    if (bodyBytes > MAX_CALLBACK_BYTES) {
+      return res.status(413).json({ ResultCode: 1, ResultDesc: "Callback payload is too large." });
+    }
     const callback = req.body?.Body?.stkCallback;
     const checkoutId = clean(callback?.CheckoutRequestID, 120);
     const merchantId = clean(callback?.MerchantRequestID, 120);
     const rawResultCode = callback?.ResultCode;
     const resultCode = Number(rawResultCode);
     const resultDescription = clean(callback?.ResultDesc, 500);
-    if (!checkoutId || !merchantId || rawResultCode === undefined || rawResultCode === null || !Number.isInteger(resultCode)) {
+    if (!SAFE_ID.test(checkoutId) || !SAFE_ID.test(merchantId) ||
+        rawResultCode === undefined || rawResultCode === null ||
+        !Number.isInteger(resultCode) || resultCode < 0) {
       return res.status(400).json({ ResultCode: 1, ResultDesc: "Invalid callback payload." });
+    }
+    const safePayload = sanitizeCallbackPayload(req.body, checkoutId, merchantId, resultCode, resultDescription);
+    if (!safePayload) {
+      return res.status(400).json({ ResultCode: 1, ResultDesc: "Invalid callback metadata." });
     }
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -64,7 +103,7 @@ module.exports = async (req, res) => {
       const { error: inboxError } = await supabase.from("mpesa_callback_inbox").upsert({
         checkout_request_id: checkoutId,
         merchant_request_id: merchantId,
-        callback_payload: req.body
+        callback_payload: safePayload
       }, { onConflict: "checkout_request_id", ignoreDuplicates: true });
       if (inboxError) throw inboxError;
       console.warn("M-Pesa callback was saved to the private inbox pending checkout matching.");
@@ -78,7 +117,7 @@ module.exports = async (req, res) => {
     const { error: callbackSaveError } = await supabase.from("booking_payments").update({
       result_code: resultCode,
       result_description: resultDescription,
-      callback_payload: req.body,
+      callback_payload: safePayload,
       updated_at: new Date().toISOString()
     }).eq("id", payment.id).neq("status", "paid");
     if (callbackSaveError) throw callbackSaveError;
@@ -159,7 +198,7 @@ module.exports = async (req, res) => {
         mpesa_receipt_number: receipt,
         result_code: resultCode,
         result_description: resultDescription,
-        callback_payload: req.body,
+        callback_payload: safePayload,
         paid_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       }).eq("id", payment.id).neq("status", "paid");
@@ -169,7 +208,7 @@ module.exports = async (req, res) => {
         status: "failed",
         result_code: resultCode,
         result_description: resultDescription,
-        callback_payload: req.body,
+        callback_payload: safePayload,
         updated_at: new Date().toISOString()
       }).eq("id", payment.id).neq("status", "paid");
       if (paymentUpdateError) throw paymentUpdateError;
