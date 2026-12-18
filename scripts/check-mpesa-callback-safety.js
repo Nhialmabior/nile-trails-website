@@ -15,5 +15,9 @@ assert(merchantMatch !== -1, "Callback must verify the merchant request ID.");
 assert(failedState !== -1, "Callback failure-state handling must remain present.");
 assert(queryStart < failedState, "Daraja verification must happen before any failed payment state is written.");
 assert(verification < failedState, "Result-code verification must happen before any failed payment state is written.");
+assert(source.includes("const MAX_CALLBACK_BYTES = 16 * 1024"), "Callback payloads must have a strict size limit.");
+assert(source.includes("const SAFE_ID = /^[A-Za-z0-9_-]{1,120}$/"), "Callback request IDs must use a constrained format.");
+assert(source.includes("sanitizeCallbackPayload"), "Callback data must be sanitized before storage.");
+assert(source.includes("callback_payload: safePayload"), "Only sanitized callback data may be stored.");
 
 console.log("M-Pesa callback safety regression checks passed.");
