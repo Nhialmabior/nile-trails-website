@@ -30,5 +30,7 @@ const bookingPaidEarlyReturn = reconcileSource.indexOf('if (booking.payment_stat
 const paymentLookup = reconcileSource.indexOf('.from("booking_payments")');
 assert(bookingPaidEarlyReturn === -1 || bookingPaidEarlyReturn > paymentLookup, "A partially reconciled booking must still allow payment-row recovery.");
 assert(reconcileSource.includes('if (payment?.status === "paid") return'), "Reconciliation should stop only when the payment record itself is already paid.");
+assert(!reconcileSource.includes('.in("status", ["initiating", "pending"])'), "Reconciliation must load the latest payment row so an already-paid record can be recognised.");
+assert(reconcileSource.includes('!["initiating", "pending"].includes(payment.status)'), "Only the latest initiating or pending payment may be reconciled.");
 
 console.log("M-Pesa callback safety regression checks passed.");
