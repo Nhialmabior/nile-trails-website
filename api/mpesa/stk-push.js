@@ -105,6 +105,8 @@ module.exports = async (req, res) => {
   let paymentRecord = null;
   let bookingRecord = null;
   let darajaRequestSubmitted = false;
+  let darajaCheckoutRequestId = null;
+  let darajaMerchantRequestId = null;
 
   try {
     const { data: booking, error: bookingError } = await supabase
@@ -221,10 +223,12 @@ module.exports = async (req, res) => {
       return json(res, 502, { error: "Safaricom's response was inconclusive. Do not request another prompt; contact the team to verify the transaction." });
     }
 
+    darajaCheckoutRequestId = result.CheckoutRequestID;
+    darajaMerchantRequestId = result.MerchantRequestID;
     const { error: updateError } = await supabase.from("booking_payments").update({
       status: "pending",
-      checkout_request_id: result.CheckoutRequestID,
-      merchant_request_id: result.MerchantRequestID,
+      checkout_request_id: darajaCheckoutRequestId,
+      merchant_request_id: darajaMerchantRequestId,
       updated_at: new Date().toISOString()
     }).eq("id", payment.id);
     if (updateError) throw updateError;
@@ -236,6 +240,24 @@ module.exports = async (req, res) => {
     });
   } catch (error) {
     console.error("M-Pesa STK Push error:", error.message);
+    // If Daraja returned transaction IDs but the first database write failed,
+    // make one best-effort persistence retry. This preserves a deterministic
+    // reconciliation path for a callback already waiting in the private inbox.
+    if (darajaRequestSubmitted && paymentRecord?.id && darajaCheckoutRequestId && darajaMerchantRequestId) {
+      try {
+        const { error: retryPersistenceError } = await supabase.from("booking_payments").update({
+          status: "pending",
+          checkout_request_id: darajaCheckoutRequestId,
+          merchant_request_id: darajaMerchantRequestId,
+          updated_at: new Date().toISOString()
+        }).eq("id", paymentRecord.id).in("status", ["initiating", "pending"]);
+        if (retryPersistenceError) {
+          console.error("M-Pesa transaction ID persistence retry failed; manual recovery may be required:", retryPersistenceError.message);
+        }
+      } catch (retryError) {
+        console.error("M-Pesa transaction ID persistence retry failed; manual recovery may be required:", retryError.message);
+      }
+    }
     // Fail safely only when the request was never sent to Daraja. Once the
     // request is submitted, its outcome is unknown until reconciliation.
     if (!darajaRequestSubmitted && paymentRecord?.id && bookingRecord?.id) {
