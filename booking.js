@@ -127,12 +127,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       disclaimer.className = "booking-disclaimer";
       disclaimer.textContent = "Status: Pending team review. This is not a paid ticket or admission pass.";
 
+      const paymentLink = document.createElement("a");
+      paymentLink.className = "btn";
+      paymentLink.href = "payment.html";
+      paymentLink.textContent = "Check booking status & payment ↗";
+
       const backLink = document.createElement("a");
-      backLink.className = "btn";
+      backLink.className = "text-action";
       backLink.href = "events.html";
       backLink.textContent = "Back to events";
 
-      success.append(eyebrow, heading, confirmation, reference, summary, disclaimer, backLink);
+      success.append(eyebrow, heading, confirmation, reference, summary, disclaimer, paymentLink, backLink);
       form.replaceChildren(success);
     } catch (error) {
       message.textContent = error.message;
