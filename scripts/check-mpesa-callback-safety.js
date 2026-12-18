@@ -25,4 +25,10 @@ assert(stkSource.includes("darajaCheckoutRequestId = result.CheckoutRequestID"),
 assert(stkSource.includes("darajaMerchantRequestId = result.MerchantRequestID"), "Retain the merchant ID returned by Daraja before persistence.");
 assert(stkSource.includes("persistence retry failed; manual recovery may be required"), "Attempt a best-effort persistence retry when Daraja IDs are known.");
 
+const reconcileSource = fs.readFileSync("api/mpesa/reconcile.js", "utf8");
+const bookingPaidEarlyReturn = reconcileSource.indexOf('if (booking.payment_status === "paid") return');
+const paymentLookup = reconcileSource.indexOf('.from("booking_payments")');
+assert(bookingPaidEarlyReturn === -1 || bookingPaidEarlyReturn > paymentLookup, "A partially reconciled booking must still allow payment-row recovery.");
+assert(reconcileSource.includes('if (payment?.status === "paid") return'), "Reconciliation should stop only when the payment record itself is already paid.");
+
 console.log("M-Pesa callback safety regression checks passed.");
