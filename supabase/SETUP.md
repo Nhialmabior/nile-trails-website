@@ -81,7 +81,22 @@ Only users listed in `admin_users` can manage events or view customer booking re
 
 An STK initiation response or browser message is not proof of payment. Ambiguous outcomes remain pending and must be reconciled before another attempt. A successful payment does not yet automatically issue an admission ticket; ticket issuance and refunds remain separate follow-up work.
 
-## 8. Sandbox-only testing and production handover
+## 8. Isolated staging setup (required before M-Pesa testing)
+
+Create a second Supabase project dedicated to staging. Do not reuse the Supabase project currently serving the public website.
+
+Apply database scripts to the staging project in this order:
+
+1. Run `schema.sql` to create the base events, bookings and administrator tables, policies and triggers.
+2. Run `event-posters-storage.sql` only if staging needs event poster uploads.
+3. Run `finance-management.sql` only if staging needs the finance dashboard.
+4. Review and then run `mpesa-stk-push.sql` to add the private payment records, callback inbox and booking-cancellation guard.
+
+After each script, inspect the SQL Editor result for errors and verify the expected tables, policies and triggers in the staging project. Do not run the M-Pesa migration against the production project.
+
+In Vercel, configure the Preview environment with the staging project's `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. Keep the Production environment variables pointed at the existing production project. Do not copy staging credentials into Production or production credentials into Preview. Add Daraja sandbox credentials to Preview only; leave live-payment activation disabled.
+
+## 9. Sandbox-only testing and production handover
 
 - Use only Daraja sandbox credentials, sandbox shortcode/passkey and sandbox test numbers during development.
 - Use a separate Supabase staging project for the M-Pesa migration and Preview environment. Do not run `mpesa-stk-push.sql` or sandbox transactions against the Production database.
